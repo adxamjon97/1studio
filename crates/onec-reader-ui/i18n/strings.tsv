@@ -1062,6 +1062,72 @@ git add и git commit отмеченных файлов; отправку (push)
 строки таблицы	table rows	jadval qatorlari
 таблиц	tables	jadval
 Выгрузка .dt не прочитана	The .dt dump was not read	.dt nusxasi öqilmadi
+Выгрузка .dt, журнал регистрации, табличный документ .mxl без 1С — только чтение	.dt dump, event log, .mxl spreadsheet without 1C — read-only	.dt nusxasi, qayd jurnali, .mxl jadval hujjati 1C siz — faqat öqiş
+CSV не сохранён	CSV was not saved	CSV saqlanmadi
+{} записей	{} records	{} ta yozuv
+{} записей · таблица {}	{} records · table {}	{} ta yozuv · jadval {}
+{} таблиц	{} tables	{} ta jadval
+Карточка записи	Record card	Yozuv kartoçkasi
+Конфигурация в «Чтение базы»	Configuration in «Base reader»	Konfiguratsiya «Baza öqiş»da
+Конфигурация этой выгрузки в файл .cf	The configuration of this dump to a .cf file	Bu nusxaning konfiguratsiyasi .cf faylga
+На этой странице нет строк с «{}»	No rows with «{}» on this page	Bu sahifada «{}» bor qator yöq
+Ничего не найдено — измените отбор	Nothing found — change the filter	Heç nima topilmadi — saralaşni özgartiring
+Отбор по любому полю	Filter by any field	Istalgan maydon böyiça saralaş
+Открыть конфигурацию выгрузки как исходники	Open the dump's configuration as sources	Nusxa konfiguratsiyasini manba sifatida oçiş
+Показать	Show	Körsatiş
+Показать все	Show all	Hammasini körsatiş
+Служебные таблицы	Service tables	Xizmat jadvallari
+Ссылки показаны именем записи, на которую указывают.	References are shown by the name of the record they point to.	Havolalar ular körsatgan yozuv nomi bilan körsatilgan.
+Строка {}	Row {}	{}-qator
+Строки сохранены в CSV	Rows saved to CSV	Qatorlar CSV ga saqlandi
+Строки этой страницы в CSV (с учётом отбора)	Rows of this page to CSV (filter applied)	Bu sahifa qatorlari CSV ga (saralaş bilan)
+Таблиц прочитано не полностью: {}	Tables read only in part: {}	Töliq öqilmagan jadvallar: {}
+Таблица или объект	Table or object	Jadval yoki obyekt
+Читаются строки…	Reading rows…	Qatorlar öqilmoqda…
+Щёлкните строку таблицы — здесь будут все её поля.	Click a row of the table — all its fields will be here.	Jadval qatorini bosing — uning barça maydonlari şu yerda böladi.
+не по описанию полей: {}	not by the field description: {}	maydonlar tavsifiga mos emas: {}
+остальные показаны: {}	the rest are shown: {}	qolganlari körsatilgan: {}
+проверка строк выгрузки	checking the rows of the dump	nusxa qatorlarini tekşiriş
+строки не по описанию полей — показаны как есть	rows not matching the field description — shown as read	maydonlar tavsifiga mos kelmagan qatorlar — boriça körsatilgan
+Выгрузка базы	Infobase dump	Baza nusxasi
+.dt — выгрузка базы	.dt — infobase dump	.dt — baza nusxasi
+.lgd (SQLite) и старый .lgf/.lgp; отборы, частые ошибки, пользователи, CSV	.lgd (SQLite) and the old .lgf/.lgp; filters, frequent errors, users, CSV	.lgd (SQLite) va eski .lgf/.lgp; saralaş, tez-tez xatolar, foydalanuvçilar, CSV
+.lgf/.lgp/.lgd — журнал	.lgf/.lgp/.lgd — event log	.lgf/.lgp/.lgd — jurnal
+.mxl — табличный документ	.mxl — spreadsheet document	.mxl — jadval hujjati
+{} дн. назад	{} d ago	{} kun oldin
+{} мин назад	{} min ago	{} daqiqa oldin
+{} ч назад	{} h ago	{} soat oldin
+В фоне: можно открыть другой файл или раздел, окно не ждёт.	In the background: you can open another file or section, the window does not wait.	Fonda: boşqa fayl yoki bölimni oçiş mumkin, oyna kutmaydi.
+Выгрузка базы .dt	Infobase dump .dt	Baza nusxasi .dt
+Закрыть вкладку	Close the tab	Varaqni yopiş
+Здесь будут недавние файлы	Recent files will be here	Bu yerda yaqinda oçilgan fayllar böladi
+Имя или путь	Name or path	Nom yoki yöl
+Лицензии .lic	Licenses .lic	Litsenziyalar .lic
+Не удалось открыть {}	Could not open {}	{} oçilmadi
+Недавние	Recent	Yaqinda oçilganlar
+Недавние файлы	Recent files	Yaqinda oçilgan fayllar
+Нет файлов с «{}» — измените отбор	No files with «{}» — change the filter	«{}» bor fayl yöq — saralaşni özgartiring
+Откройте .dt, папку 1Cv8Log или .mxl — файл не меняется, 1С не нужна.	Open a .dt, a 1Cv8Log folder or a .mxl — the file is not changed, 1C is not needed.	.dt, 1Cv8Log jildi yoki .mxl ni oçing — fayl özgarmaydi, 1C kerak emas.
+Открыт	Opened	Oçilgan
+Папка журнала…	Log folder…	Jurnal jildi…
+Перетащите сюда файл или папку журнала	Drop a file or a log folder here	Faylni yoki jurnal jildini şu yerga tortib keling
+Показать в папке	Show in folder	Jildda körsatiş
+Проверьте, что файл целый (не обрезан при копировании) и это файл 1С, или откройте другой.	Check that the file is whole (not cut short when copied) and is a 1C file, or open another one.	Fayl butun (nusxalaşda kesilmagan) va 1C fayli ekanini tekşiring yoki boşqasini oçing.
+Табличный документ .mxl	Spreadsheet document .mxl	Jadval hujjati .mxl
+Убрать из списка	Remove from the list	Röyxatdan olib taşlaş
+Файлы 1С	1C files	1C fayllari
+Читается {}…	Reading {}…	{} öqilmoqda…
+Что открывается	What opens	Nima oçiladi
+Это не выгрузка .dt, не журнал регистрации и не табличный документ .mxl	This is not a .dt dump, an event log or a .mxl spreadsheet document	Bu .dt nusxasi ham, qayd jurnali ham, .mxl jadval hujjati ham emas
+вчера	yesterday	keça
+или «Открыть файл…» (Ctrl+O). Вид файла определяется по содержимому, а не по расширению.	or «Open file…» (Ctrl+O). The kind of a file is told by its content, not by its extension.	yoki «Faylni oçiş…» (Ctrl+O). Fayl turi kengaytmasidan emas, mazmunidan aniqlanadi.
+не открылся	did not open	oçilmadi
+не разбираются (защита лицензирования); только через ring license, если установлен	not read (licence protection); only through ring license, if installed	öqilmaydi (litsenziya himoyasi); faqat ring license orqali, agar örnatilgan bölsa
+нет на диске	not on disk	diskda yöq
+состав, таблицы с именами 1С, записи и карточка записи; конфигурация → .cf или «Чтение базы»	contents, tables with 1C names, records and the record card; configuration → .cf or «Base reader»	tarkib, 1C nomli jadvallar, yozuvlar va yozuv kartoçkasi; konfiguratsiya → .cf yoki «Baza öqiş»
+только что	just now	hozirgina
+файлов: {}	files: {}	fayllar: {}
+ячейки, области, параметры — как рисует 1С	cells, areas, parameters — as 1C draws them	kataklar, sohalar, parametrlar — 1C çizgandek
 Журнал не прочитан	The log was not read	Jurnal öqilmadi
 чтение выгрузки .dt	reading the .dt dump	.dt nusxasini öqiş
 чтение журнала регистрации	reading the event log	qayd jurnalini öqiş

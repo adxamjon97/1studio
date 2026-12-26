@@ -22,6 +22,7 @@ pub mod sec_bases;
 pub mod sec_check;
 pub mod sec_convert;
 pub mod sec_editor;
+pub mod sec_files;
 pub mod sec_guide;
 pub mod sec_load;
 pub mod sec_objects;

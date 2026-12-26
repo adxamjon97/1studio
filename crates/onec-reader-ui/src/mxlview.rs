@@ -12,9 +12,55 @@ const ROW_H: f32 = 20.0;
 const HEAD: f32 = 22.0;
 const LEFT: f32 = 40.0;
 
+/// Where things are on the sheet, worked out once (not every frame): x of the columns of every column set,
+/// the top of every row, rows by index, merged cells by their first cell.
+struct Geometry {
+    ncols: usize,
+    nrows: usize,
+    main_x: Vec<f32>,
+    sets: HashMap<Option<String>, Vec<f32>>,
+    rows: HashMap<usize, usize>,
+    ys: Vec<f32>,
+    merges: HashMap<(usize, usize), (usize, usize)>,
+}
+
+impl Geometry {
+    fn of(s: &Sheet) -> Geometry {
+        let ncols = s.columns().max(1) + 1;
+        // x of the main column set (headers); a row of another set has its own
+        let xs = |set: &Option<String>| -> Vec<f32> {
+            let mut v = vec![0.0];
+            for c in 0..ncols + 1 {
+                let w = s.width(set, c).max(8.0);
+                v.push(v[c] + w);
+            }
+            v
+        };
+        let main_x = xs(&None);
+        let sets: HashMap<Option<String>, Vec<f32>> = s.rows.iter().map(|r| (r.columns.clone(), xs(&r.columns))).collect();
+        let rows: HashMap<usize, usize> = s.rows.iter().enumerate().map(|(i, r)| (r.index, i)).collect();
+        let nrows = s.height.max(s.rows.last().map_or(0, |r| r.index + 1));
+        let mut ys = vec![0.0f32];
+        for r in 0..nrows {
+            let row = rows.get(&r).map(|&i| &s.rows[i]);
+            // the row's own height (large values are in tenths), at least what its biggest font needs
+            let own = row.map(|r| r.height).filter(|h| *h > 0.0).map_or(0.0, |h| if h > 60.0 { h / 10.0 } else { h } * 1.33);
+            let font = row.map_or(0.0, |r| r.cells.iter().map(|c| c.look.size * 1.33 * 1.5).fold(0.0, f32::max));
+            let h = own.max(font).max(ROW_H);
+            ys.push(ys[r] + h);
+        }
+        let mut merges = HashMap::new();
+        for m in &s.merges {
+            merges.entry((m.row, m.col)).or_insert((m.rows, m.cols));
+        }
+        Geometry { ncols, nrows, main_x, sets, rows, ys, merges }
+    }
+}
+
 pub struct MxlView {
     pub path: PathBuf,
     sheet: Sheet,
+    geo: Geometry,
     /// the named area picked on the side (its rows are marked)
     area: Option<usize>,
     pub close: bool,
@@ -22,7 +68,8 @@ pub struct MxlView {
 
 impl MxlView {
     pub fn new(path: PathBuf, sheet: Sheet) -> MxlView {
-        MxlView { path, sheet, area: None, close: false }
+        let geo = Geometry::of(&sheet);
+        MxlView { path, sheet, geo, area: None, close: false }
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, l: &Look) {
@@ -73,29 +120,8 @@ impl MxlView {
 
     fn grid(&self, ui: &mut egui::Ui, l: &Look, main: Rect) {
         let s = &self.sheet;
-        let ncols = s.columns().max(1) + 1;
-        // x of the main column set (headers); a row of another set has its own
-        let xs = |set: &Option<String>| -> Vec<f32> {
-            let mut v = vec![0.0];
-            for c in 0..ncols + 1 {
-                let w = s.width(set, c).max(8.0);
-                v.push(v[c] + w);
-            }
-            v
-        };
-        let main_x = xs(&None);
-        let sets: HashMap<Option<String>, Vec<f32>> = s.rows.iter().map(|r| (r.columns.clone(), xs(&r.columns))).collect();
-        let rows: HashMap<usize, &onec_convert::sheet::Row> = s.rows.iter().map(|r| (r.index, r)).collect();
-        let nrows = s.height.max(s.rows.last().map_or(0, |r| r.index + 1));
-        // row tops
-        let mut ys = vec![0.0f32];
-        for r in 0..nrows {
-            // the row's own height (large values are in tenths), at least what its biggest font needs
-            let own = rows.get(&r).map(|r| r.height).filter(|h| *h > 0.0).map_or(0.0, |h| if h > 60.0 { h / 10.0 } else { h } * 1.33);
-            let font = rows.get(&r).map_or(0.0, |r| r.cells.iter().map(|c| c.look.size * 1.33 * 1.5).fold(0.0, f32::max));
-            let h = own.max(font).max(ROW_H);
-            ys.push(ys[r] + h);
-        }
+        let g = &self.geo;
+        let (ncols, nrows, main_x, sets, ys) = (g.ncols, g.nrows, &g.main_x, &g.sets, &g.ys);
         let total = vec2(LEFT + main_x[ncols], HEAD + ys[nrows]);
         let paper = Color32::from_rgb(0xfb, 0xfb, 0xf8);
         let ink = Color32::from_rgb(0x20, 0x22, 0x26);
@@ -115,10 +141,15 @@ impl MxlView {
                 p.vline(o.x + LEFT + x, o.y + HEAD..=o.y + HEAD + ys[nrows], Stroke::new(1.0, grid_c));
             }
             let clip = ui.clip_rect();
-            for r in 0..nrows {
+            // only the rows in sight (row tops grow: binary search for the first one)
+            let first = ys.partition_point(|y| o.y + HEAD + y < clip.top()).saturating_sub(1);
+            for r in first..nrows {
                 let y0 = o.y + HEAD + ys[r];
                 let y1 = o.y + HEAD + ys[r + 1];
-                if y1 < clip.top() || y0 > clip.bottom() {
+                if y0 > clip.bottom() {
+                    break;
+                }
+                if y1 < clip.top() {
                     continue;
                 }
                 let marked = area_rows.is_some_and(|(a, b)| r >= a && r <= b);
@@ -128,12 +159,12 @@ impl MxlView {
                     p.rect_filled(Rect::from_min_max(pos2(o.x + LEFT, y0), pos2(o.x + LEFT + main_x[ncols], y1)), 0.0, l.accent.gamma_multiply(0.12));
                 }
                 p.hline(o.x + LEFT..=o.x + LEFT + main_x[ncols], y1, Stroke::new(1.0, grid_c));
-                let Some(row) = rows.get(&r) else { continue };
-                let x = sets.get(&row.columns).unwrap_or(&main_x);
+                let Some(row) = g.rows.get(&r).map(|&i| &s.rows[i]) else { continue };
+                let x = sets.get(&row.columns).unwrap_or(main_x);
                 for c in &row.cells {
-                    let span = s.merges.iter().find(|m| m.row == r && m.col == c.col);
-                    let c1 = (c.col + span.map_or(1, |m| m.cols)).min(x.len() - 1);
-                    let y_end = span.map_or(y1, |m| o.y + HEAD + ys[(r + m.rows).min(nrows)]);
+                    let span = g.merges.get(&(r, c.col));
+                    let c1 = (c.col + span.map_or(1, |m| m.1)).min(x.len() - 1);
+                    let y_end = span.map_or(y1, |m| o.y + HEAD + ys[(r + m.0).min(nrows)]);
                     let cell = Rect::from_min_max(pos2(o.x + LEFT + x[c.col.min(x.len() - 1)], y0), pos2(o.x + LEFT + x[c1], y_end));
                     if c.look.border {
                         p.rect_stroke(cell, 0.0, Stroke::new(1.0, Color32::from_gray(90)), egui::StrokeKind::Inside);

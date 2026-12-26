@@ -21,6 +21,8 @@ pub enum Section {
     Releases,
     Convert,
     Reader,
+    /// ST-39: .dt, event logs, .mxl without 1C.
+    Files,
     Editor,
     Check,
     Guide,
@@ -29,11 +31,12 @@ pub enum Section {
 
 impl Section {
     /// In the order of the menu; Settings is the last one, at the bottom of the menu.
-    pub const ALL: [Section; 8] = [
+    pub const ALL: [Section; 9] = [
         Section::Bases,
         Section::Releases,
         Section::Convert,
         Section::Reader,
+        Section::Files,
         Section::Editor,
         Section::Check,
         Section::Guide,
@@ -47,6 +50,7 @@ impl Section {
             Section::Releases => tr("Загрузка"),
             Section::Convert => tr("Конвертация"),
             Section::Reader => tr("Чтение базы"),
+            Section::Files => tr("Файлы"),
             Section::Editor => tr("Редактор"),
             Section::Check => tr("Проверка кода"),
             Section::Guide => tr("Руководство"),
@@ -61,6 +65,7 @@ impl Section {
             Section::Releases => tr("Релизы 1С с releases.1c.ru: версии, файлы, загрузка, установка шаблонов"),
             Section::Convert => tr("cf/cfe/epf ↔ XML ↔ проект EDT без платформы 1С"),
             Section::Reader => tr("Файловая база .1CD, cf, cfe, epf или проект EDT без 1С — только чтение"),
+            Section::Files => tr("Выгрузка .dt, журнал регистрации, табличный документ .mxl без 1С — только чтение"),
             Section::Editor => tr("Рабочая область как в EDT: проекты, правка модулей, сборка .cf/.cfe/.epf/.erf без 1С"),
             Section::Check => tr("Проверка кода BSL без Java: замечания по правилам BSL LS"),
             Section::Guide => tr("Как пользоваться каждой частью программы"),
@@ -75,10 +80,27 @@ impl Section {
             Section::Releases => "releases",
             Section::Convert => "convert",
             Section::Reader => "reader",
+            Section::Files => "files",
             Section::Editor => "editor",
             Section::Check => "check",
             Section::Guide => "guide",
             Section::Settings => "settings",
+        }
+    }
+
+    /// The icon of the menu and the guide.
+    pub fn glyph(self) -> char {
+        use onec_reader_ui::icons;
+        match self {
+            Section::Bases => icons::DATABASE,
+            Section::Releases => icons::DOWNLOAD,
+            Section::Convert => icons::REFRESH_CW,
+            Section::Reader => icons::BOOK_OPEN,
+            Section::Files => icons::COPY,
+            Section::Editor => icons::BRACES,
+            Section::Check => icons::SHIELD_CHECK,
+            Section::Guide => icons::LIFE_BUOY,
+            Section::Settings => icons::SETTINGS_2,
         }
     }
 
@@ -141,6 +163,46 @@ pub struct Config {
     pub nav_folded: bool,
     /// The frame and title of the window from the system; false: our own (drag strip, buttons, edges, round corners).
     pub system_frame: bool,
+    /// «Файлы»: the files opened last, newest first (see [`push_recent`]).
+    pub recent_files: Vec<RecentFile>,
+}
+
+/// A file of «Файлы» opened before.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(default)]
+pub struct RecentFile {
+    pub path: String,
+    /// `dt`, `log`, `mxl` (`onec_reader_ui::filekind::FileKind::id`).
+    pub kind: String,
+    /// When it was opened last (seconds since 1970).
+    pub opened: u64,
+    /// It did not open the last time.
+    pub failed: bool,
+}
+
+/// How many recent files are kept.
+pub const RECENT_MAX: usize = 20;
+
+/// Puts `path` first in the list (once: an older entry of the same file goes), at most [`RECENT_MAX`].
+pub fn push_recent(list: &mut Vec<RecentFile>, path: &Path, kind: &str, now: u64) {
+    let p = path.display().to_string();
+    list.retain(|r| !same_path(&r.path, &p));
+    list.insert(0, RecentFile { path: p, kind: kind.to_string(), opened: now, failed: false });
+    list.truncate(RECENT_MAX);
+}
+
+/// Marks a recent file as one that did not open (or did, after all).
+pub fn mark_recent(list: &mut [RecentFile], path: &Path, failed: bool) {
+    let p = path.display().to_string();
+    for r in list.iter_mut().filter(|r| same_path(&r.path, &p)) {
+        r.failed = failed;
+    }
+}
+
+/// The same file: the same text, ignoring a trailing separator (and the case on Windows).
+fn same_path(a: &str, b: &str) -> bool {
+    let t = |s: &str| s.trim_end_matches(['/', '\\']).to_string();
+    if cfg!(windows) { t(a).eq_ignore_ascii_case(&t(b)) } else { t(a) == t(b) }
 }
 
 impl Default for Config {
@@ -161,6 +223,7 @@ impl Default for Config {
             lang: "ru".into(),
             nav_folded: false,
             system_frame: false,
+            recent_files: vec![],
         }
     }
 }

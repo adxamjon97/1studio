@@ -2,7 +2,7 @@
 //! The look and the kit are the Reader's (`onec_reader_ui`), driven by the theme of the UI catalog.
 
 use crate::config::{self, Config, Section};
-use crate::{sec_bases, sec_check, sec_convert, sec_editor, sec_guide, sec_releases, sec_settings};
+use crate::{sec_bases, sec_check, sec_convert, sec_editor, sec_files, sec_guide, sec_releases, sec_settings};
 use eframe::egui::{self, Id, Rect, Sense, UiBuilder, pos2, vec2};
 use onec_reader_ui::theme::{GAP, T_META, T_SMALL};
 use onec_reader_ui::i18n::{tr, trf};
@@ -36,6 +36,8 @@ pub struct Args {
     pub product: Option<String>,
     /// Open this module (.bsl) in «Redaktor» (for scripted checks).
     pub open: Option<PathBuf>,
+    /// Open these in «Файлы» (.dt, event log, .mxl), each in a tab; the last one is shown.
+    pub open_files: Vec<PathBuf>,
     pub size: Option<(f32, f32)>,
 }
 
@@ -60,6 +62,7 @@ impl Args {
                 "--check" => a.check = Some(PathBuf::from(need(&mut it, x)?)),
                 "--product" => a.product = Some(need(&mut it, x)?),
                 "--open" => a.open = Some(PathBuf::from(need(&mut it, x)?)),
+                "--open-file" => a.open_files.push(PathBuf::from(need(&mut it, x)?)),
                 "--size" => {
                     let v = need(&mut it, x)?;
                     let (w, h) = v.split_once('x').ok_or(tr("--size: ШИРИНАxВЫСОТА"))?;
@@ -71,6 +74,9 @@ impl Args {
         }
         if a.file.is_some() && a.section.is_none() {
             a.section = Some(Section::Reader);
+        }
+        if !a.open_files.is_empty() && a.section.is_none() {
+            a.section = Some(Section::Files);
         }
         if a.open.is_some() && a.section.is_none() {
             a.section = Some(Section::Editor);
@@ -94,6 +100,8 @@ pub struct Studio {
     pub editor: sec_editor::Editor,
     pub settings: sec_settings::SettingsPage,
     pub guide: sec_guide::Guide,
+    /// «Файлы»: the open files (tabs) of .dt, event logs, .mxl.
+    pub files: sec_files::Files,
     /// Whether the window has the system's frame now (follows `cfg.system_frame`).
     frame_shown: bool,
 }
@@ -122,6 +130,7 @@ impl Studio {
             editor: sec_editor::Editor::new(&cfg.editor_workspace),
             settings: sec_settings::SettingsPage::default(),
             guide: sec_guide::Guide::default(),
+            files: sec_files::Files::default(),
             reader: onec_reader_ui::App::embedded(),
             frame_shown: cfg.system_frame,
             cfg,
@@ -139,6 +148,13 @@ impl Studio {
             && let Err(e) = s.editor.open_file(&p) {
                 s.toast_bad(ctx, tr("Модуль не открылся"), e);
             }
+        let section = s.cfg.section;
+        for f in args.open_files {
+            s.open_file(ctx, f);
+        }
+        if args.section.is_some() {
+            s.cfg.section = section;
+        }
         if let Some(p) = args.check {
             s.check.path = p.display().to_string();
             s.check.start(ctx);
@@ -206,6 +222,7 @@ impl Studio {
             Section::Check => self.check.busy(),
             Section::Editor => self.editor.busy(),
             Section::Reader => self.reader.task.is_some(),
+            Section::Files => self.files.busy(),
             Section::Settings | Section::Guide => false,
         }
     }
@@ -230,17 +247,7 @@ impl Studio {
         } else if hover > 0.0 {
             p.rect_filled(r, l.r_ctrl(38.0).min(10.0), onec_reader_ui::theme::alpha(l.text, 0.06 * hover));
         }
-        let glyph = match s {
-            Section::Bases => icons::DATABASE,
-            Section::Releases => icons::DOWNLOAD,
-            Section::Convert => icons::REFRESH_CW,
-            Section::Reader => icons::BOOK_OPEN,
-            Section::Editor => icons::BRACES,
-            Section::Check => icons::SHIELD_CHECK,
-            Section::Guide => icons::LIFE_BUOY,
-            Section::Settings => icons::SETTINGS_2,
-        };
-        kit::icon(p, pos2(r.left() + 20.0, r.center().y), glyph, 16.0, if on { l.accent } else { l.text2 });
+        kit::icon(p, pos2(r.left() + 20.0, r.center().y), s.glyph(), 16.0, if on { l.accent } else { l.text2 });
         if open && r.width() > 90.0 {
             kit::line(p, r.left() + 38.0, r.center().y, s.label(), kit::sans(T_SMALL), if on { l.text } else { l.text2 }, r.width() - 60.0);
         }
@@ -382,6 +389,7 @@ impl eframe::App for Studio {
                     Section::Editor => self.show_editor(ui, content),
                     Section::Settings => self.show_settings(ui, content),
                     Section::Guide => self.show_guide(ui, content),
+                    Section::Files => self.show_files(ui, content),
                     Section::Reader => {}
                 }
             }
@@ -421,6 +429,7 @@ impl Studio {
         self.poll_convert(ctx);
         self.poll_check(ctx);
         self.poll_editor(ctx);
+        self.poll_files(ctx);
     }
 }
 

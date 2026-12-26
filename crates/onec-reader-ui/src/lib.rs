@@ -14,9 +14,10 @@ mod grid;
 pub mod icons;
 pub mod i18n;
 pub mod jobs;
-mod logview;
-mod dtview;
-mod mxlview;
+pub mod logview;
+pub mod dtview;
+pub mod mxlview;
+pub mod filekind;
 #[allow(dead_code)]
 pub mod kit;
 mod objview;
@@ -201,6 +202,8 @@ pub struct App {
     /// A spreadsheet document (.mxl, Template.xml) shown instead of a base (ST-39d), and the one being read.
     pub mxl: Option<mxlview::MxlView>,
     pub mxl_job: Option<(PathBuf, Job<onec_convert::sheet::Sheet>)>,
+    /// studio (ST-39): a .dt, event log or .mxl that was opened here: 1Studio shows it in «Файлы».
+    pub handoff: Option<PathBuf>,
 }
 
 impl App {
@@ -263,12 +266,18 @@ impl App {
             dt_job: None,
             mxl: None,
             mxl_job: None,
+            handoff: None,
         }
     }
 
     /// studio: opens a .1CD, a folder of sources (XML dump or EDT project), or a .cf/.cfe/.epf/.erf (unpacked
     /// to XML in the cache first, by onec-convert).
     pub fn open(&mut self, ctx: &egui::Context, path: PathBuf) {
+        // studio (ST-39): .dt, event logs and .mxl have their own section in 1Studio
+        if self.embedded && filekind::sniff(&path).is_some() {
+            self.handoff = Some(path);
+            return;
+        }
         let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
         let is_template = ext == "xml" && path.file_name().is_some_and(|n| n.eq_ignore_ascii_case("Template.xml"));
         if ext == "mxl" || is_template {
@@ -1149,7 +1158,7 @@ impl App {
             kit::panel(ui.painter(), &self.fx, body);
             let mut child = ui.new_child(UiBuilder::new().max_rect(body.shrink(theme::S4)).layout(egui::Layout::top_down(egui::Align::Min)));
             child.set_clip_rect(body);
-            dt.show(&mut child, &l, &mut self.toasts);
+            dt.show(&mut child, &l, &self.fx, &mut self.toasts);
             if dt.close {
                 self.dt = None;
             }
