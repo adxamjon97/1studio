@@ -16,6 +16,7 @@
 | Flatpak (любой дистрибутив с Flatpak) | `1studio-<v>-x86_64.flatpak` | — |
 | Windows 10/11 x64, ARM64 | `1studio-<v>-windows-<arch>.msi` (установщик: меню «Пуск», PATH), `.exe` или `.zip` | `1studio-cli-<v>-windows-<arch>.exe` |
 | macOS 11+ Apple silicon, Intel | `1studio-<v>-macos-<arch>.dmg` или `.tar.gz` | `1Studio.app/Contents/MacOS/1studio-cli` |
+| Claude Desktop (MCP-сервер для ИИ-агентов) | — | `1studio-mcp-<v>-<os>-<arch>.mcpb` (открыть в Claude Desktop: устанавливает `1studio-cli mcp`; `<os>` — linux, windows или macos) |
 
 В каждом релизе есть SBOM (CycloneDX): `1studio-<v>.cdx.json`, `1studio-cli-<v>.cdx.json` — все библиотеки внутри
 программ с версиями и лицензиями. Окно выполняет и все команды командной строки: `1studio <команда> …` =
