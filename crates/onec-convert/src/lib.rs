@@ -302,21 +302,7 @@ fn rules_cmd(cmd: RulesCmd, dirs: &[PathBuf]) -> Result<()> {
             Ok(())
         }
         RulesCmd::New { key } => {
-            let v = serde_json::json!({
-                "$schema": "https://edtconv.local/plugin-schema.json",
-                "key": key,
-                "name": "Короткое название правила",
-                "description": "Почему так писать плохо и как надо.",
-                "level": "warning",
-                "message": "Замечание: {text}",
-                "modules": [],
-                "query": "(method_call name: (identifier) @name (#match? @name \"^(?i)(сообщить|message)$\")) @hit",
-                "examples": {
-                    "bad": ["Сообщить(\"Готово\");"],
-                    "good": ["ОбщегоНазначения.СообщитьПользователю(\"Готово\");"]
-                }
-            });
-            println!("{}", serde_json::to_string_pretty(&v)?);
+            println!("{}", serde_json::to_string_pretty(&bsl_check::plugin::template(&key))?);
             Ok(())
         }
         RulesCmd::Schema => {
@@ -330,47 +316,10 @@ fn rules_cmd(cmd: RulesCmd, dirs: &[PathBuf]) -> Result<()> {
             Ok(())
         }
         RulesCmd::Tree { file } => {
-            let text = std::fs::read_to_string(&file)?;
-            let m = bsl_check::Module::parse(file.to_string_lossy().to_string(), &text);
-            println!("{}", pretty_sexp(&m.tree.root_node(), &text));
+            println!("{}", bsl_check::plugin::tree_text(&std::fs::read_to_string(&file)?));
             Ok(())
         }
     }
-}
-
-/// The tree as indented S-expression with field names and the text of leaves.
-fn pretty_sexp(root: &bsl_check::tree_sitter::Node, text: &str) -> String {
-    fn walk(n: bsl_check::tree_sitter::Node, field: Option<&str>, depth: usize, text: &str, out: &mut String) {
-        if !n.is_named() {
-            return;
-        }
-        out.push_str(&"  ".repeat(depth));
-        if let Some(f) = field {
-            out.push_str(f);
-            out.push_str(": ");
-        }
-        out.push('(');
-        out.push_str(n.kind());
-        let mut c = n.walk();
-        let kids: Vec<_> = n.children(&mut c).collect();
-        if kids.iter().all(|k| !k.is_named()) {
-            let t = &text[n.byte_range()];
-            if t.chars().count() <= 80 && !t.contains('\n') {
-                out.push_str(&format!(" {t:?}"));
-            }
-            out.push_str(")\n");
-            return;
-        }
-        out.push('\n');
-        for (i, k) in kids.iter().enumerate() {
-            walk(*k, n.field_name_for_child(i as u32), depth + 1, text, out);
-        }
-        out.pop();
-        out.push_str(")\n");
-    }
-    let mut s = String::new();
-    walk(*root, None, 0, text, &mut s);
-    s
 }
 
 /// clap's own words (Usage, Commands, Options, Print help) in Russian.
@@ -764,6 +713,12 @@ pub mod api {
         }
         v.sort_by(|a, b| a["key"].as_str().cmp(&b["key"].as_str()));
         json!(v).to_string()
+    }
+
+    /// A project's own JSON rules as files (`.edtconv/rules`): read, check on their examples, edit, write.
+    pub mod rules {
+        pub use crate::check::rule_files::*;
+        pub use bsl_check::plugin::{node_kinds, parse_json, template, tree_text, ExampleResult, JsonError};
     }
 
     /// The markdown description of a built-in rule (empty if none).
