@@ -33,6 +33,9 @@ pub struct Pages {
     /// Where each element was drawn on the last frame (screen rects, by name): a drop on the sketch finds its
     /// element here.
     pub rects: Vec<(String, Rect)>,
+    /// studio (ST-18): elements the sketch cannot draw (HTML, charts, spreadsheet documents…), by name, with
+    /// their kind in 1C words: only their place is shown.
+    pub stubs: HashMap<String, String>,
 }
 
 impl Pages {
@@ -68,6 +71,9 @@ fn element(ui: &mut egui::Ui, e: &Element, l: &Look, pages: &mut Pages) {
 }
 
 fn element_body(ui: &mut egui::Ui, e: &Element, l: &Look, pages: &mut Pages) {
+    if let Some(word) = pages.stubs.get(&e.name) {
+        return stub(ui, e, word, l);
+    }
     match &e.kind {
         Kind::Group { horizontal } => group(ui, e, *horizontal, l, pages),
         Kind::Page => column(ui, &e.children, l, pages),
@@ -495,7 +501,8 @@ fn table(ui: &mut egui::Ui, e: &Element, l: &Look, pages: &mut Pages) {
     if cols.is_empty() {
         cols.push(String::new());
     }
-    let col_w = 130.0;
+    // studio (ST-18): columns narrow down to the room there is, not below a readable width
+    let col_w = ((ui.available_width() - 4.0) / cols.len() as f32).clamp(84.0, 130.0);
     let w = col_w * cols.len() as f32;
     let rows = 4;
     let (rect, r) = ui.allocate_exact_size(vec2(w, 26.0 + rows as f32 * 22.0), Sense::click());
@@ -541,5 +548,22 @@ fn table(ui: &mut egui::Ui, e: &Element, l: &Look, pages: &mut Pages) {
     for r in 1..rows {
         let y = head.bottom() + r as f32 * 22.0;
         p.hline(rect.x_range(), y, Stroke::new(1.0, alpha(l.text, 0.06)));
+    }
+}
+
+/// An element that is not drawn: a dashed place with what it is.
+fn stub(ui: &mut egui::Ui, e: &Element, word: &str, l: &Look) {
+    let text = crate::i18n::trf("{} «{}» — не рисуется, показано место", &[&word, &e.caption()]);
+    let full = ui.painter().layout_no_wrap(text.clone(), kit::sans(theme::T_SMALL), l.warn).size().x;
+    let w = (full + 48.0).min(ui.available_width()).max(TITLE_W + 180.0);
+    let g = kit::elided(ui.painter(), &text, kit::sans(theme::T_SMALL), l.warn, w - 48.0);
+    let (r, _) = ui.allocate_exact_size(vec2(w, 40.0), Sense::hover());
+    let p = ui.painter();
+    p.rect_filled(r, 5.0, alpha(l.warn, 0.06));
+    crate::srcview::dashed(p, r, alpha(l.warn, 0.6));
+    kit::icon(p, pos2(r.left() + 18.0, r.center().y), icons::TRIANGLE_ALERT, 13.0, l.warn);
+    p.galley(pos2(r.left() + 34.0, r.center().y - g.size().y / 2.0), g, l.warn);
+    if full + 48.0 > w {
+        kit::tip(ui.interact(r, egui::Id::NULL.with(("form-stub", &e.name)), Sense::hover()), &text);
     }
 }

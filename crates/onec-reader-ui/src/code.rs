@@ -23,7 +23,7 @@ const TREE_H: f32 = 26.0;
 /// Lines of a module, or why it could not be read.
 type Lines = Result<Arc<Vec<String>>, String>;
 /// Elements of a form, or why they could not be read.
-type Layout = Result<Arc<Vec<forms::Element>>, String>;
+pub(crate) type Layout = Result<Arc<Vec<forms::Element>>, String>;
 /// The search of uses: the places and whether there are more.
 type UsesJob = Job<(Vec<Use>, bool)>;
 /// Properties of an object, or why they could not be read.
@@ -74,7 +74,7 @@ pub struct Code {
     folded: HashSet<usize>,
     pub find: String,
     /// The line to bring into view, and the last line found.
-    scroll_to: Option<usize>,
+    pub(crate) scroll_to: Option<usize>,
     found_at: Option<usize>,
     /// The line jumped to, lit for a moment.
     flash: Option<(usize, f64)>,
@@ -86,8 +86,8 @@ pub struct Code {
     depths: Option<(usize, Arc<Vec<usize>>)>,
     pub form_mode: FormMode,
     /// The layout of the chosen form; open pages of its tabs.
-    form: Option<(usize, Layout)>,
-    pages: formview::Pages,
+    pub(crate) form: Option<(usize, Layout)>,
+    pub(crate) pages: formview::Pages,
     /// Methods of all modules, read in the background, to go to a method of another module.
     index: Option<Arc<Vec<Method>>>,
     index_job: Option<Job<Vec<Method>>>,
@@ -125,6 +125,20 @@ pub struct Code {
     pub refs_job: Option<Job<HashMap<String, String>>>,
     /// The properties of the object shown, or why they could not be read.
     pub props: Option<((String, String), Props)>,
+    /// studio (ST-18): the object of the sources shown and the reading of its file; objects whose file did not read.
+    pub src_obj: Option<crate::srcview::SrcObject>,
+    pub src_obj_job: Option<((String, String), Job<crate::srcmeta::Object>)>,
+    pub src_bad: HashMap<(String, String), String>,
+    /// Standard attributes and properties without a Russian name are shown; tabular sections with open columns.
+    pub src_std: bool,
+    pub src_other: bool,
+    pub src_open_ts: HashSet<String>,
+    /// studio (ST-18): the form of the sources shown (by module) and its reading; the chosen element and the folded
+    /// nodes of the tree of elements.
+    pub src_form: Option<(usize, Result<Arc<crate::srcmeta::Form>, String>)>,
+    pub src_form_job: Option<(usize, Job<crate::srcmeta::Form>)>,
+    pub form_sel: Option<String>,
+    pub form_tree_closed: HashSet<String>,
 }
 
 impl Code {
@@ -137,6 +151,12 @@ impl Code {
             t.0 = to(t.0);
         }
         if let Some(f) = self.form.as_mut() {
+            f.0 = to(f.0);
+        }
+        if let Some(f) = self.src_form.as_mut() {
+            f.0 = to(f.0);
+        }
+        if let Some(f) = self.src_form_job.as_mut() {
             f.0 = to(f.0);
         }
         self.edits = std::mem::take(&mut self.edits).into_iter().map(|(i, v)| (to(i), v)).collect();
@@ -837,9 +857,19 @@ impl App {
                         _ if on || row.depth == 0 => l.text,
                         _ => l.text2,
                     };
-                    let w = rect.right() - x - 40.0;
-                    kit::line(p, x, y, &row.label, font, color, w);
-                    if row.count > 0 {
+                    // studio (ST-18): an object whose file did not read is red, with the reason on hover
+                    let bad = match &row.what {
+                        Row::Object(c, o) if !self.code.src_bad.is_empty() => self.code.src_bad.get(&(c.clone(), o.clone())),
+                        _ => None,
+                    };
+                    if bad.is_some() {
+                        let w = kit::line_right(p, rect.right() - 6.0, y, tr("XML не читается"), kit::sans(theme::T_META), l.bad);
+                        kit::line(p, x, y, &row.label, font, l.bad, rect.right() - x - w - 16.0);
+                    } else {
+                        let w = rect.right() - x - 40.0;
+                        kit::line(p, x, y, &row.label, font, color, w);
+                    }
+                    if row.count > 0 && bad.is_none() {
                         kit::line_right(
                             p,
                             rect.right() - 6.0,
@@ -850,6 +880,10 @@ impl App {
                         );
                     }
                     let r = r.on_hover_cursor(egui::CursorIcon::PointingHand);
+                    let r = match bad {
+                        Some(e) => kit::tip(r, e),
+                        None => r,
+                    };
                     if r.clicked() {
                         match &row.what {
                             Row::Module(i) => {
@@ -1050,6 +1084,9 @@ impl App {
                 } else {
                     tr("свойства формы")
                 };
+                // studio (ST-18): a form of the sources names the file it was read from
+                let file = self.src_form_of(i).map(|f| f.file.strip_prefix(&db.path).unwrap_or(&f.file).to_string_lossy().replace('\\', "/"));
+                let what = file.as_deref().unwrap_or(what);
                 ui.label(
                     egui::RichText::new(m.title())
                         .font(kit::medium(theme::T_BODY))
@@ -1103,7 +1140,7 @@ impl App {
             FormMode::Code => (None, Some(area)),
         };
         if let Some(r) = form_rect {
-            self.form_window(ui, &db, &m, i, r);
+            self.form_window(ui, &db, &m, i, &blocks, r);
         }
         if let Some(r) = code_rect {
             if self.code.editing {
@@ -1396,21 +1433,34 @@ impl App {
     }
 
     /// The form drawn as a window: a title bar with the name of the form, its elements inside.
+    #[allow(clippy::too_many_arguments)]
     fn form_window(
         &mut self,
         ui: &mut egui::Ui,
         db: &onec_1cd::Db,
         m: &Module,
         i: usize,
+        blocks: &[Block],
         rect: Rect,
     ) {
         let l = self.look.clone();
-        if self.code.form.as_ref().is_none_or(|(k, _)| *k != i) {
+        if db.is_sources() {
+            self.src_form_poll(ui.ctx(), i, m);
+        } else if self.code.form.as_ref().is_none_or(|(k, _)| *k != i) {
             let r = forms::layout(db, self.code.table, m)
                 .map(Arc::new)
                 .map_err(|e| format!("{e:#}"));
             self.code.form = Some((i, r));
             self.code.pages.clear();
+        }
+        // studio (ST-18): a form of the sources has the tree of its elements and their properties on the right
+        let src = self.src_form_of(i);
+        let mut rect = rect;
+        if let Some(f) = src.as_ref().filter(|_| rect.width() >= 720.0) {
+            let side_w = (rect.width() * 0.3).clamp(250.0, 320.0);
+            let side = Rect::from_min_max(pos2(rect.right() - side_w, rect.top()), rect.max);
+            rect.max.x = side.left() - theme::S3;
+            self.form_side(ui, f, blocks, side);
         }
         ui.painter()
             .rect_filled(rect, l.r_card().min(12.0), alpha(l.bg, 0.35));
@@ -1420,8 +1470,12 @@ impl App {
                 .layout(egui::Layout::top_down(egui::Align::Min)),
         );
         inner.set_clip_rect(rect.shrink(1.0));
-        let els = match self.code.form.as_ref().map(|(_, r)| r.clone()) {
+        let els = match self.code.form.as_ref().filter(|(k, _)| *k == i).map(|(_, r)| r.clone()) {
             Some(Ok(els)) => els,
+            Some(Err(e)) if db.is_sources() => {
+                crate::srcview::note(&mut inner, &l, icons::CIRCLE_ALERT, l.bad, tr("Форма не читается"), &trf("{}. Модуль формы открывается в дереве слева.", &[&e]));
+                return;
+            }
             Some(Err(e)) => {
                 inner.label(
                     egui::RichText::new(trf("Вид формы не читается: {}", &[&e]))
@@ -1430,13 +1484,28 @@ impl App {
                 );
                 return;
             }
-            None => return,
+            None => {
+                inner.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(egui::RichText::new(tr("Читаю форму…")).font(kit::sans(theme::T_SMALL)).color(l.text2));
+                });
+                return;
+            }
         };
-        let title = format!(
-            "{} ({})",
-            forms::words(&m.object),
-            forms::words(m.kind.trim_start_matches("Форма ")).to_lowercase()
-        );
+        // undrawable elements: only their place, with a word on what they are
+        self.code.pages.stubs = src
+            .as_ref()
+            .map(|f| f.info.iter().filter(|(_, x)| x.stub).map(|(n, x)| (n.clone(), x.type_word.clone())).collect())
+            .unwrap_or_default();
+        let title = match src.as_ref().filter(|f| !f.title.is_empty()) {
+            Some(f) => f.title.clone(),
+            None => format!(
+                "{} ({})",
+                forms::words(&m.object),
+                forms::words(m.kind.trim_start_matches("Форма ")).to_lowercase()
+            ),
+        };
+        let hint = src.is_some();
         egui::ScrollArea::both()
             .id_salt(("form-view", i))
             .auto_shrink(false)
@@ -1453,7 +1522,7 @@ impl App {
                         bottom: 14,
                     })
                     .show(ui, |ui| {
-                        ui.set_min_width(520.0);
+                        ui.set_min_width(ui.available_width().min(520.0));
                         formview::show(ui, &els, &l, &mut self.code.pages);
                     });
                 // the title bar over the top margin of the frame
@@ -1500,7 +1569,32 @@ impl App {
                         l.text3,
                     );
                 }
+                if hint {
+                    ui.add_space(theme::S2);
+                    ui.set_max_width(r.width());
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(tr("Эскиз показывает устройство формы, а не то, как её рисует 1С. Вкладки и поля можно нажимать, элемент выбирается щелчком; команды 1С не выполняются."))
+                                .font(kit::sans(theme::T_META))
+                                .color(l.text3),
+                        )
+                        .wrap(),
+                    );
+                }
             });
+        if src.is_some() {
+            // the chosen element is outlined on the sketch; a click on the sketch chooses what is under it
+            let clip = rect.shrink(1.0);
+            if let Some(r) = self.code.form_sel.as_ref().and_then(|n| self.code.pages.rects.iter().find(|(x, _)| x == n)).map(|(_, r)| *r) {
+                ui.painter().with_clip_rect(clip).rect_stroke(r.expand(3.0), 6.0, Stroke::new(2.0, l.accent), egui::StrokeKind::Outside);
+            }
+            let click = ui.input(|x| x.pointer.primary_clicked().then(|| x.pointer.interact_pos()).flatten());
+            if let Some(pos) = click.filter(|p| clip.contains(*p)) {
+                if let Some((n, _)) = self.code.pages.element_at(pos) {
+                    self.code.form_sel = Some(n.to_string());
+                }
+            }
+        }
         // a pressed command is only named: 1C does not run here
         if let Some(cmd) = self.code.pages.pressed.take() {
             self.toasts.push(
@@ -1525,14 +1619,16 @@ impl App {
         rect: Rect,
     ) {
         let l = self.look.clone();
-        if self.code.form.as_ref().is_none_or(|(k, _)| *k != i) {
+        if db.is_sources() {
+            self.src_form_poll(ui.ctx(), i, m);
+        } else if self.code.form.as_ref().is_none_or(|(k, _)| *k != i) {
             let r = forms::layout(db, self.code.table, m)
                 .map(Arc::new)
                 .map_err(|e| format!("{e:#}"));
             self.code.form = Some((i, r));
             self.code.pages.clear();
         }
-        let els = self.code.form.as_ref().map(|(_, r)| r.clone());
+        let els = self.code.form.as_ref().filter(|(k, _)| *k == i).map(|(_, r)| r.clone());
         let mut inner = ui.new_child(
             UiBuilder::new()
                 .max_rect(rect)
@@ -2434,7 +2530,7 @@ impl Code {
     }
 
     /// Lights the line once the text is on screen.
-    fn pending_flash(&mut self, line: usize) {
+    pub(crate) fn pending_flash(&mut self, line: usize) {
         self.flash = Some((line, f64::MAX));
     }
 }

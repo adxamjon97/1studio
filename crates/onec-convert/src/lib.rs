@@ -55,6 +55,12 @@ mod to_edt;
 mod tree;
 pub mod sheet;
 
+/// The XML reader of the converter (namespaces resolved, entities decoded), read-only, for the viewers of sources:
+/// the Reader's object and form views (ST-18).
+pub mod xmltree {
+    pub use crate::tree::parse::{parse, Attr, Element};
+}
+
 /// musl's own malloc makes the static Linux build ~10x slower (check: 38 s against 3.7 s).
 #[cfg(target_env = "musl")]
 #[global_allocator]

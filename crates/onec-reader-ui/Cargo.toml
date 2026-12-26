@@ -15,3 +15,6 @@ ui-kit.workspace = true
 eframe.workspace = true
 egui_extras = "0.38"
 rfd = "0.18"
+
+[dev-dependencies]
+tempfile = "3"
