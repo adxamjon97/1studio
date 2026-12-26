@@ -583,10 +583,10 @@ pub fn raw_field(f: &Field) -> String {
     }
 }
 
-/// What a reference points to: the table (index in [`Dump::tables`]) and the record's words for people
-/// (Description or Code of a catalog, Number and date of a document).
-/// Keyed by the reference as [`cell`] shows it (32 hex digits, or a GUID where the dump writes one).
-pub type Refs = std::collections::HashMap<String, (usize, String)>;
+/// What a reference points to: the table (index in [`Dump::tables`]), the record's row in it (from 0, as
+/// [`rows`] counts) and the record's words for people (Description or Code of a catalog, Number and date of a
+/// document). Keyed by the reference as [`cell`] shows it (32 hex digits, or a GUID where the dump writes one).
+pub type Refs = std::collections::HashMap<String, (usize, usize, String)>;
 
 /// (table, field of ID, fields that make the title).
 type RefWant = (usize, usize, Vec<(usize, char)>);
@@ -613,7 +613,7 @@ impl Ctl for RefCtl<'_> {
             _ => true,
         }
     }
-    fn done(&mut self, depth: usize, top: &str, _: usize, n: &Node) -> bool {
+    fn done(&mut self, depth: usize, top: &str, row: usize, n: &Node) -> bool {
         if top != "DataBase" || depth != 3 {
             return true;
         }
@@ -626,7 +626,7 @@ impl Ctl for RefCtl<'_> {
             .iter()
             .filter_map(|(f, k)| val(*f).map(|v| cell(&self.dump.tables[*t].fields[*f], v)).filter(|s| !s.is_empty()).map(|s| if *k == 'T' { s.split(' ').next().unwrap_or("").to_string() } else { s }))
             .collect();
-        self.out.insert(id, (*t, words.join(" от ")));
+        self.out.insert(id, (*t, row, words.join(" от ")));
         true
     }
     fn hold(&self, depth: usize) -> bool {
@@ -902,6 +902,76 @@ fn split_row(fields: &[Field], r: &Node) -> Option<Vec<String>> {
     )
 }
 
+/// Rows of the tabular sections of one table by the reference of their owner: for each subtable with rows
+/// (index in [`Dump::tables`]), owner reference (as [`cell`] shows it) → its rows as [`rows`] gives them.
+pub type Children = Vec<(usize, std::collections::HashMap<String, Vec<Vec<String>>>)>;
+
+/// The subtables of the table number `parent` that have rows.
+pub fn subtables(dump: &Dump, parent: usize) -> Vec<usize> {
+    let Some(p) = dump.tables.get(parent).filter(|p| p.parent.is_empty()) else { return Vec::new() };
+    (0..dump.tables.len()).filter(|&i| dump.tables[i].parent == p.name && dump.tables[i].rows > 0).collect()
+}
+
+/// Reads the rows of all tabular sections of the table number `parent` in one pass and indexes them by the
+/// owner's reference (the first field of a subtable row), so the rows of one record are found without reading
+/// the dump again. The pass stops after the last subtable.
+pub fn children(dump: &Dump, parent: usize) -> Result<Children> {
+    struct Kids<'a> {
+        dump: &'a Dump,
+        /// item index → place in `out`
+        want: std::collections::HashMap<usize, usize>,
+        last: usize,
+        cur: Option<usize>,
+        out: Children,
+    }
+    impl Ctl for Kids<'_> {
+        fn keep(&mut self, depth: usize, top: &str, index: usize) -> bool {
+            if top != "DataBase" {
+                return false;
+            }
+            match depth {
+                0 | 1 => true,
+                2 => {
+                    self.cur = self.want.get(&index).copied();
+                    self.cur.is_some()
+                }
+                _ => true,
+            }
+        }
+        fn done(&mut self, depth: usize, top: &str, index: usize, n: &Node) -> bool {
+            if top != "DataBase" {
+                return true;
+            }
+            if depth == 2 {
+                return index < self.last;
+            }
+            if depth != 3 {
+                return true;
+            }
+            let Some(at) = self.cur else { return true };
+            let t = &self.dump.tables[self.out[at].0];
+            let row = split_row(&t.fields, n).unwrap_or_else(|| n.kids.iter().map(show).collect());
+            let owner = row.first().cloned().unwrap_or_default();
+            self.out[at].1.entry(owner).or_default().push(row);
+            true
+        }
+        fn hold(&self, depth: usize) -> bool {
+            depth != 3
+        }
+    }
+    let subs = subtables(dump, parent);
+    if subs.is_empty() {
+        return Ok(Vec::new());
+    }
+    let want = subs.iter().enumerate().map(|(k, t)| (t + 1, k)).collect();
+    let last = subs.iter().max().map_or(0, |t| t + 1);
+    let out = subs.iter().map(|t| (*t, std::collections::HashMap::new())).collect();
+    let (_, mut lx) = open_stream(&dump.path, usize::MAX)?;
+    let mut c = Kids { dump, want, last, cur: None, out };
+    walk(&mut lx, &mut c)?;
+    Ok(c.out)
+}
+
 /// Reads rows of the table number `table` in [`Dump::tables`]: `skip` rows skipped, at most `limit`.
 pub fn rows(dump: &Dump, table: usize, skip: usize, limit: usize) -> Result<Rows> {
     let t = dump.tables.get(table).context("нет такой таблицы")?;
@@ -1042,6 +1112,89 @@ mod tests {
         assert_eq!(raw_field(&f("ID", 'R')), "_IDRRef");
         assert_eq!(raw_field(&f("Fld58", 'R')), "_Fld58RRef");
         assert_eq!(raw_field(&f("Description", 'S')), "_Description");
+    }
+
+    /// A value of a synthetic row.
+    enum W<'a> {
+        Ref(u8),
+        Text(&'a str),
+    }
+
+    /// A .dt with only `DataBase`: an empty schema item, then the rows of each table (`1` between values).
+    fn db_file(dir: &Path, tables: &[Vec<Vec<W>>]) -> PathBuf {
+        let mut s = vec![0x5a, 8];
+        s.extend_from_slice(b"DataBase"); // name, open
+        s.push(0x41); // the group
+        s.push(0x41); // item 0: the schema (empty)
+        s.push(0x20);
+        for t in tables {
+            s.push(0x41);
+            for r in t {
+                s.push(0x41);
+                for (i, v) in r.iter().enumerate() {
+                    if i > 0 {
+                        s.push(0x02); // 1: a value follows
+                    }
+                    match v {
+                        W::Ref(b) => {
+                            s.push(0x15);
+                            s.extend_from_slice(&[*b; 16]);
+                        }
+                        W::Text(t) => {
+                            s.push(0x1a);
+                            s.push(t.len() as u8);
+                            s.extend_from_slice(t.as_bytes());
+                        }
+                    }
+                }
+                s.push(0x20);
+            }
+            s.push(0x20);
+        }
+        s.extend_from_slice(&[0x20, 0x20]);
+        let p = dir.join("db.dt");
+        let mut f = b"1CIBDmpF3".to_vec();
+        let mut e = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::fast());
+        std::io::Write::write_all(&mut e, &s).unwrap();
+        f.extend(e.finish().unwrap());
+        std::fs::write(&p, f).unwrap();
+        p
+    }
+
+    /// Two catalogs, the tabular section of the first, and refs and the index of the section rows by owner.
+    #[test]
+    fn refs_and_children() {
+        let f = |n: &str, k| Field { name: n.into(), kind: k, len: 0, prec: 0, nullable: false, types: Vec::new(), with_table: false };
+        let dir = tempfile::tempdir().unwrap();
+        let goods = vec![vec![W::Ref(1), W::Text("Pen"), W::Ref(9)], vec![W::Ref(2), W::Text("Ink"), W::Ref(9)]];
+        let codes = vec![vec![W::Ref(2), W::Text("4780001")], vec![W::Ref(1), W::Text("4780002")], vec![W::Ref(2), W::Text("4780003")]];
+        let units = vec![vec![W::Ref(9), W::Text("pcs")]];
+        let path = db_file(dir.path(), &[goods, codes, units]);
+        let t = |name: &str, parent: &str, fields: Vec<Field>, rows| TableInfo { name: name.into(), parent: parent.into(), fields, indexes: Vec::new(), rows };
+        let dump = Dump {
+            path,
+            tables: vec![
+                t("Reference1", "", vec![f("ID", 'R'), f("Description", 'S'), f("Fld5", 'R')], 2),
+                t("VT3", "Reference1", vec![f("Reference1_ID", 'R'), f("Fld4", 'S')], 3),
+                t("Reference2", "", vec![f("ID", 'R'), f("Description", 'S')], 1),
+            ],
+            ..Default::default()
+        };
+        let one = |b: u8| guid(&[b; 16]);
+        // a reference knows its table and row
+        let r = refs(&dump).unwrap();
+        assert_eq!(r[&one(2)], (0, 1, "Ink".to_string()));
+        assert_eq!(r[&one(9)], (2, 0, "pcs".to_string()));
+        // the rows of the tabular section by owner, in the order of the dump
+        assert_eq!(subtables(&dump, 0), [1]);
+        assert!(subtables(&dump, 1).is_empty() && subtables(&dump, 2).is_empty());
+        let c = children(&dump, 0).unwrap();
+        assert_eq!(c.len(), 1);
+        assert_eq!(c[0].0, 1);
+        let of2: Vec<&str> = c[0].1[&one(2)].iter().map(|r| r[1].as_str()).collect();
+        assert_eq!(of2, ["4780001", "4780003"]);
+        assert_eq!(c[0].1[&one(1)].len(), 1);
+        assert!(children(&dump, 2).unwrap().is_empty());
     }
 }
 

@@ -3,6 +3,10 @@
 //! the card of the chosen record as a column on the right. Read-only; all reading is in the background; what is
 //! drawn every frame is built once per change (titles, the table list, the cells, the row filter), and long lists
 //! draw only their visible rows.
+//!
+//! «Колонки» hides columns of the rows table (per table, for the session). The card lists the tabular sections
+//! of a record: the rows of all subtables of a table are read once in the background and indexed by their owner
+//! (cached per table). A reference in the card opens its record in the same tab; the arrow goes back.
 use crate::fx::Fx;
 use crate::i18n::{tr, trf};
 use crate::jobs::Job;
@@ -12,7 +16,7 @@ use crate::icons;
 use eframe::egui::{self, pos2, vec2, Id, Rect, RichText, Sense, UiBuilder};
 use onec_1cd::dt::{self, Dump, Rows};
 use onec_1cd::NameMap;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -26,6 +30,94 @@ pub enum Line {
     Group { key: String, label: String, tables: usize, open: bool },
     Table { index: usize, title: String, rows: u64 },
 }
+
+/// A record of the dump: its table and row (from 0).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Spot {
+    pub table: usize,
+    pub row: usize,
+}
+
+impl Spot {
+    pub fn page(&self) -> usize {
+        self.row / PAGE
+    }
+    /// The row on its page.
+    pub fn within(&self) -> usize {
+        self.row % PAGE
+    }
+}
+
+/// The records left by following references, for «Назад».
+#[derive(Default, Debug)]
+pub struct Trail {
+    spots: Vec<Spot>,
+}
+
+impl Trail {
+    const MAX: usize = 100;
+    /// Remembers `from` before a reference is followed (the same record twice in a row is kept once).
+    pub fn push(&mut self, from: Spot) {
+        if self.spots.last() != Some(&from) {
+            self.spots.push(from);
+        }
+        if self.spots.len() > Self::MAX {
+            self.spots.remove(0);
+        }
+    }
+    pub fn back(&mut self) -> Option<Spot> {
+        self.spots.pop()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.spots.is_empty()
+    }
+    pub fn clear(&mut self) {
+        self.spots.clear();
+    }
+}
+
+/// Where a reference value (as the dump has it) leads: its record, when the dump has it.
+pub fn ref_spot(refs: &dt::Refs, v: &str) -> Option<Spot> {
+    refs.get(v).map(|(table, row, _)| Spot { table: *table, row: *row })
+}
+
+/// The columns shown of `n`, without the hidden ones.
+pub fn visible_cols(n: usize, hidden: Option<&HashSet<usize>>) -> Vec<usize> {
+    (0..n).filter(|c| hidden.is_none_or(|h| !h.contains(c))).collect()
+}
+
+/// Shows or hides column `c` of `n`; the last shown column stays.
+pub fn toggle_col(hidden: &mut HashSet<usize>, n: usize, c: usize) {
+    if !hidden.remove(&c) && c < n && visible_cols(n, Some(hidden)).len() > 1 {
+        hidden.insert(c);
+    }
+}
+
+/// The first field of a subtable row that is its own (after the owner's reference, the separator, KeyField).
+pub fn body_start(fields: &[dt::Field]) -> usize {
+    fields.iter().position(|f| f.name == "KeyField").map_or(1.min(fields.len()), |i| i + 1)
+}
+
+/// The tabular sections of a table, being read or read.
+enum Kids {
+    Reading(Job<dt::Children>),
+    Ready(Arc<dt::Children>),
+    Failed(String),
+}
+
+/// A tabular section of the record in the card: title, rows (a line and its fields for the hint).
+struct Section {
+    title: String,
+    count: usize,
+    lines: Vec<(String, String)>,
+}
+
+/// What the card's sections and links were built for: table, page, row on the page, then what had arrived.
+type SectionKey = (usize, usize, usize, bool, bool);
+type LinkKey = (usize, usize, usize, bool);
+
+/// Rows of a tabular section shown in the card; the rest is counted.
+const SECTION_ROWS: usize = 50;
 
 pub struct DtView {
     pub dump: Arc<Dump>,
@@ -69,6 +161,19 @@ pub struct DtView {
     pub tabbed: bool,
     /// A message for the window's notifications (from the CSV export).
     said: Option<(kit::Tone, &'static str, String)>,
+    /// Hidden columns by table (for the session) and the columns shown of the page.
+    hidden: HashMap<usize, HashSet<usize>>,
+    vis: Vec<usize>,
+    cols_open: bool,
+    cols_anchor: Rect,
+    /// Followed references, and the row to choose when the page arrives.
+    trail: Trail,
+    want_record: Option<usize>,
+    /// Tabular sections by table, and what the card shows of them (built per record).
+    kids: HashMap<usize, Kids>,
+    sections: Option<(SectionKey, Arc<Vec<Section>>)>,
+    /// Where the references of the card lead (built per record).
+    links: Option<(LinkKey, Vec<Option<Spot>>)>,
 }
 
 /// Group of a table by its 1C title: `Справочник.Товары` → (`Справочник`, `Товары`); no 1C name → service tables.
@@ -165,13 +270,14 @@ pub fn filter_rows(cells: &[Vec<String>], q: &str) -> Vec<usize> {
 }
 
 /// The rows as CSV (`;`, quoted, with a BOM so Excel reads UTF-8).
-pub fn to_csv(heads: &[String], cells: &[Vec<String>], keep: &[usize]) -> String {
+/// Only the columns `cols`.
+pub fn to_csv(heads: &[String], cells: &[Vec<String>], keep: &[usize], cols: &[usize]) -> String {
     let q = |s: &str| format!("\"{}\"", s.replace('"', "\"\""));
     let mut out = String::from("\u{feff}");
-    out += &heads.iter().map(|h| q(h)).collect::<Vec<_>>().join(";");
+    out += &cols.iter().map(|c| q(heads.get(*c).map_or("", String::as_str))).collect::<Vec<_>>().join(";");
     out.push('\n');
     for &i in keep {
-        out += &cells[i].iter().map(|c| q(c)).collect::<Vec<_>>().join(";");
+        out += &cols.iter().map(|c| q(cells[i].get(*c).map_or("", String::as_str))).collect::<Vec<_>>().join(";");
         out.push('\n');
     }
     out
@@ -219,6 +325,15 @@ impl DtView {
             close: false,
             tabbed: false,
             said: None,
+            hidden: HashMap::new(),
+            vis: Vec::new(),
+            cols_open: false,
+            cols_anchor: Rect::NOTHING,
+            trail: Trail::default(),
+            want_record: None,
+            kids: HashMap::new(),
+            sections: None,
+            links: None,
         };
         v.retitle();
         if let Some(i) = selected {
@@ -229,7 +344,12 @@ impl DtView {
 
     /// Work still going on in the background.
     pub fn busy(&self) -> bool {
-        self.names_job.is_some() || self.refs_job.is_some() || self.rows_job.is_some() || self.odd_job.is_some() || self.cf_job.is_some()
+        self.names_job.is_some()
+            || self.refs_job.is_some()
+            || self.rows_job.is_some()
+            || self.odd_job.is_some()
+            || self.cf_job.is_some()
+            || self.kids.values().any(|k| matches!(k, Kids::Reading(_)))
     }
 
     fn select(&mut self, ctx: &egui::Context, i: usize, page: usize) {
@@ -239,8 +359,47 @@ impl DtView {
         self.cells.clear();
         self.kept = None;
         self.record = None;
+        self.want_record = None;
+        self.cols_open = false;
         let d = self.dump.clone();
         self.rows_job = Some(Job::spawn(ctx, tr("строки таблицы"), move |_| dt::rows(&d, i, page * PAGE, PAGE)));
+    }
+
+    /// Opens a record: its table and page (read in the background unless shown), and chooses its row.
+    fn open_spot(&mut self, ctx: &egui::Context, s: Spot) {
+        if s.table >= self.dump.tables.len() {
+            return;
+        }
+        self.row_filter.clear();
+        self.kept = None;
+        if self.selected == Some(s.table) && self.page == s.page() && self.rows.is_some() {
+            self.record = Some(s.within());
+            return;
+        }
+        self.select(ctx, s.table, s.page());
+        self.want_record = Some(s.within());
+    }
+
+    /// Follows a reference of the card: the current record is remembered for «Назад».
+    fn follow(&mut self, ctx: &egui::Context, to: Spot) {
+        if let (Some(t), Some(r)) = (self.selected, self.record) {
+            self.trail.push(Spot { table: t, row: self.page * PAGE + r });
+        }
+        self.open_spot(ctx, to);
+    }
+
+    /// Starts reading the tabular sections of table `t` once (nothing to read: an empty list).
+    fn want_kids(&mut self, ctx: &egui::Context, t: usize) {
+        if self.kids.contains_key(&t) {
+            return;
+        }
+        let k = if dt::subtables(&self.dump, t).is_empty() {
+            Kids::Ready(Arc::new(Vec::new()))
+        } else {
+            let d = self.dump.clone();
+            Kids::Reading(Job::spawn(ctx, tr("табличные части"), move |_| dt::children(&d, t)))
+        };
+        self.kids.insert(t, k);
     }
 
     fn raw_table(&self, i: usize) -> String {
@@ -287,6 +446,7 @@ impl DtView {
             self.rows_job = None;
             match r {
                 Ok(r) => {
+                    self.record = self.want_record.take().filter(|w| *w < r.rows.len());
                     self.rows = Some(r);
                     self.built_for = (false, false);
                     self.cells.clear();
@@ -300,6 +460,16 @@ impl DtView {
                 Ok(p) if open => self.open_cf = Some(p),
                 Ok(p) => toasts.push(ctx, kit::Tone::Ok, tr("Конфигурация сохранена"), p.display().to_string()),
                 Err(e) => toasts.push(ctx, kit::Tone::Bad, tr("Конфигурация не сохранена"), format!("{e:#}")),
+            }
+        }
+        for k in self.kids.values_mut() {
+            if let Kids::Reading(j) = k {
+                if let Some(r) = j.poll() {
+                    *k = match r {
+                        Ok(c) => Kids::Ready(Arc::new(c)),
+                        Err(e) => Kids::Failed(format!("{e:#}")),
+                    };
+                }
             }
         }
         self.build_cells();
@@ -328,7 +498,7 @@ impl DtView {
         let shown = |c: usize, v: &str| -> String {
             match (rows.fields.get(c).map(|f| f.kind), &refs) {
                 (Some('R'), Some(m)) => match m.get(v) {
-                    Some((t, w)) => {
+                    Some((t, _, w)) => {
                         let tn = titles.get(*t).map(|s| s.rsplit('.').next().unwrap_or("").to_string()).unwrap_or_default();
                         if w.is_empty() { tn } else { format!("{tn}: {w}") }
                     }
@@ -340,6 +510,13 @@ impl DtView {
         };
         self.cells = rows.rows.iter().map(|r| (0..n).map(|c| shown(c, r.get(c).map(String::as_str).unwrap_or(""))).collect()).collect();
         self.kept = None;
+        self.revis();
+    }
+
+    /// The columns shown, after the page or the choice of columns changed.
+    fn revis(&mut self) {
+        let n = self.heads.len();
+        self.vis = visible_cols(n, self.selected.and_then(|t| self.hidden.get(&t)));
     }
 
     fn save_cf(&mut self, ctx: &egui::Context, out: PathBuf, open: bool) {
@@ -379,7 +556,7 @@ impl DtView {
         let mut u = inner(ui, side);
         self.tables(&mut u, l);
         let mut u = inner(ui, main);
-        self.rows_page(&mut u, l);
+        self.rows_page(&mut u, l, fx);
         let mut u = inner(ui, card);
         self.card(&mut u, l);
         if let Some((tone, title, text)) = self.said.take() {
@@ -502,6 +679,8 @@ impl DtView {
             }
         }
         if let Some(i) = pick {
+            // a table chosen by hand starts a new way: nothing to go back to
+            self.trail.clear();
             self.select(&ctx, i, 0);
         }
         if !odd.is_empty() {
@@ -524,7 +703,7 @@ impl DtView {
     }
 
     /// The rows of the chosen table: title, filter, the table (visible rows only), pages.
-    fn rows_page(&mut self, ui: &mut egui::Ui, l: &Look) {
+    fn rows_page(&mut self, ui: &mut egui::Ui, l: &Look, fx: &Fx) {
         let ctx = ui.ctx().clone();
         let col = ui.max_rect();
         let d = self.dump.clone();
@@ -537,6 +716,8 @@ impl DtView {
         let pages = (t.rows as usize).div_ceil(PAGE).max(1);
         // title and CSV
         let mut csv = false;
+        let n_cols = self.heads.len();
+        let some_hidden = self.vis.len() < n_cols;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.add(egui::Label::new(RichText::new(&self.titles[i]).font(kit::medium(theme::T_BODY)).color(l.text)).truncate());
@@ -546,8 +727,15 @@ impl DtView {
                 if kit::btn("CSV").icon(icons::DOWNLOAD).small().enabled(!self.cells.is_empty()).tip(tr("Строки этой страницы в CSV (с учётом отбора)")).show(ui).clicked() {
                     csv = true;
                 }
+                let label = if some_hidden { trf("Колонки {}/{}", &[&self.vis.len(), &n_cols]) } else { tr("Колонки").to_string() };
+                let r = kit::btn(&label).icon(icons::COLUMNS_3).small().on(some_hidden).enabled(n_cols > 0).tip(tr("Какие поля показывать в таблице")).show(ui);
+                if r.clicked() {
+                    self.cols_open = !self.cols_open;
+                }
+                self.cols_anchor = r.rect;
             });
         });
+        self.columns(&ctx, fx, i);
         ui.add_space(S2);
         let w = ui.available_width();
         kit::search(ui, Id::NULL.with("dt-rows-filter"), &mut self.row_filter, tr("Отбор по любому полю"), w);
@@ -567,7 +755,7 @@ impl DtView {
         if csv {
             let stem = format!("{}-{}", t.name, self.page + 1);
             if let Some(out) = rfd::FileDialog::new().set_file_name(format!("{stem}.csv")).add_filter("CSV", &["csv"]).save_file() {
-                self.said = Some(match std::fs::write(&out, to_csv(&self.heads, &self.cells, &kept)) {
+                self.said = Some(match std::fs::write(&out, to_csv(&self.heads, &self.cells, &kept, &self.vis)) {
                     Ok(()) => (kit::Tone::Ok, tr("Строки сохранены в CSV"), out.display().to_string()),
                     Err(e) => (kit::Tone::Bad, tr("CSV не сохранён"), format!("{}\n{e}", out.display())),
                 });
@@ -580,17 +768,17 @@ impl DtView {
         } else if kept.is_empty() {
             ui.label(RichText::new(trf("На этой странице нет строк с «{}»", &[&self.row_filter])).font(kit::sans(theme::T_SMALL)).color(l.text3));
         } else {
-            let n = self.heads.len();
+            let vis = self.vis.clone();
             let mut clicked = None;
             ui.allocate_ui(vec2(ui.available_width(), table_h), |ui| {
                 // many fields: the table scrolls sideways inside its column
                 egui::ScrollArea::horizontal().id_salt(("dt-rows-x", i)).auto_shrink([false, true]).show(ui, |ui| {
-                let mut tb = egui_extras::TableBuilder::new(ui).id_salt(("dt-rows", i, self.page)).striped(false).sense(Sense::click()).max_scroll_height(table_h - 28.0).auto_shrink([false, false]);
-                for _ in 0..n {
+                let mut tb = egui_extras::TableBuilder::new(ui).id_salt(("dt-rows", i, self.page, &vis)).striped(false).sense(Sense::click()).max_scroll_height(table_h - 28.0).auto_shrink([false, false]);
+                for _ in 0..vis.len() {
                     tb = tb.column(egui_extras::Column::initial(140.0).at_least(40.0).resizable(true).clip(true));
                 }
                 tb.header(26.0, |mut h| {
-                    for head in &self.heads {
+                    for head in vis.iter().map(|c| &self.heads[*c]) {
                         h.col(|ui| {
                             ui.add(egui::Label::new(RichText::new(head).font(kit::medium(theme::T_META)).color(l.text3)).truncate());
                         });
@@ -601,7 +789,7 @@ impl DtView {
                         let ri = kept[row.index()];
                         row.set_selected(self.record == Some(ri));
                         let r = &self.cells[ri];
-                        for c in 0..n {
+                        for &c in &vis {
                             row.col(|ui| {
                                 let v = r.get(c).map(String::as_str).unwrap_or("");
                                 ui.add(egui::Label::new(RichText::new(v).font(kit::sans(theme::T_SMALL)).color(l.text)).truncate().selectable(false));
@@ -656,14 +844,61 @@ impl DtView {
         }
     }
 
-    /// The card of the chosen record: every field with its 1C caption; references by the name of their record.
+    /// The choice of columns under «Колонки»: «Все» shows every column, a line shows or hides one.
+    fn columns(&mut self, ctx: &egui::Context, fx: &Fx, table: usize) {
+        let mut open = self.cols_open;
+        let mut changed = false;
+        let heads = &self.heads;
+        let hidden = self.hidden.entry(table).or_default();
+        kit::popover(ctx, fx, Id::NULL.with(("dt-cols", table)), &mut open, self.cols_anchor, true, 280.0, |ui| {
+            if kit::menu_item(ui, Some(icons::EYE), tr("Все"), None).clicked() && !hidden.is_empty() {
+                hidden.clear();
+                changed = true;
+            }
+            ui.separator();
+            egui::ScrollArea::vertical().id_salt("dt-cols-list").max_height(360.0).show(ui, |ui| {
+                for (c, h) in heads.iter().enumerate() {
+                    let label = if h.is_empty() { trf("Поле {}", &[&(c + 1)]) } else { h.clone() };
+                    if kit::menu_item(ui, None, &label, Some(!hidden.contains(&c))).clicked() {
+                        toggle_col(hidden, heads.len(), c);
+                        changed = true;
+                    }
+                }
+            });
+            false
+        });
+        self.cols_open = open;
+        if changed {
+            self.revis();
+        }
+    }
+
+    /// The card of the chosen record: every field with its 1C caption; references by the name of their record
+    /// (a click opens that record, the arrow comes back); then the tabular sections of the record.
     fn card(&mut self, ui: &mut egui::Ui, l: &Look) {
-        ui.label(RichText::new(tr("Карточка записи")).font(kit::sans(theme::T_META)).color(l.text3));
+        let ctx = ui.ctx().clone();
+        let mut back = false;
+        ui.horizontal(|ui| {
+            if !self.trail.is_empty() && kit::icon_btn(icons::ARROW_LEFT, tr("Назад к записи, откуда пришли")).small().show(ui).clicked() {
+                back = true;
+            }
+            ui.label(RichText::new(tr("Карточка записи")).font(kit::sans(theme::T_META)).color(l.text3));
+        });
+        if back {
+            if let Some(s) = self.trail.back() {
+                self.open_spot(&ctx, s);
+            }
+            return;
+        }
         let Some(ri) = self.record.filter(|r| *r < self.cells.len()) else {
             ui.add_space(S2);
-            ui.add(egui::Label::new(RichText::new(tr("Щёлкните строку таблицы — здесь будут все её поля.")).font(kit::sans(theme::T_SMALL)).color(l.text3)).wrap());
+            let t = if self.want_record.is_some() { tr("Открывается запись…") } else { tr("Щёлкните строку таблицы — здесь будут все её поля.") };
+            ui.add(egui::Label::new(RichText::new(t).font(kit::sans(theme::T_SMALL)).color(l.text3)).wrap());
             return;
         };
+        let Some(table) = self.selected else { return };
+        self.want_kids(&ctx, table);
+        self.build_card(table, ri);
         let r = &self.cells[ri];
         // the title: the description, else the code, else the number of the row
         let pick = |want: &[&str]| self.heads.iter().position(|h| want.contains(&h.as_str())).and_then(|c| r.get(c)).filter(|v| !v.is_empty());
@@ -674,6 +909,14 @@ impl DtView {
         ui.add(egui::Label::new(RichText::new(title).font(kit::medium(theme::T_BODY)).color(l.text)).truncate());
         ui.add_space(S2);
         let key_w = (ui.available_width() * 0.42).max(80.0);
+        let links = self.links.as_ref().map(|(_, v)| v.as_slice()).unwrap_or_default();
+        let sections = self.sections.as_ref().map(|(_, v)| v.clone());
+        let reading = matches!(self.kids.get(&table), Some(Kids::Reading(_)));
+        let failed = match self.kids.get(&table) {
+            Some(Kids::Failed(e)) => Some(e.as_str()),
+            _ => None,
+        };
+        let mut go = None;
         egui::ScrollArea::vertical().id_salt("dt-card").max_height(ui.available_height() - 44.0).auto_shrink([false, true]).show(ui, |ui| {
             for (c, h) in self.heads.iter().enumerate() {
                 let v = r.get(c).map(String::as_str).unwrap_or("");
@@ -684,14 +927,117 @@ impl DtView {
                     });
                     let color = if self.ref_cols.get(c).copied().unwrap_or(false) { l.accent } else { l.text };
                     let shown = if v.is_empty() { "—" } else { v };
-                    ui.add(egui::Label::new(RichText::new(shown).font(kit::sans(theme::T_SMALL)).color(color)).wrap());
+                    match links.get(c).copied().flatten() {
+                        Some(to) if !v.is_empty() => {
+                            let resp = ui.add(egui::Label::new(RichText::new(shown).font(kit::sans(theme::T_SMALL)).color(color).underline()).wrap().sense(Sense::click()));
+                            if kit::tip(resp.on_hover_cursor(egui::CursorIcon::PointingHand), tr("Открыть эту запись")).clicked() {
+                                go = Some(to);
+                            }
+                        }
+                        _ => {
+                            ui.add(egui::Label::new(RichText::new(shown).font(kit::sans(theme::T_SMALL)).color(color)).wrap());
+                        }
+                    }
                 });
                 ui.add_space(2.0);
+            }
+            // the tabular sections of the record
+            if reading {
+                ui.add_space(S2);
+                ui.horizontal(|ui| {
+                    ui.spinner();
+                    ui.label(RichText::new(tr("Читаются табличные части…")).font(kit::sans(theme::T_META)).color(l.text3));
+                });
+            } else if let Some(e) = failed {
+                ui.add_space(S2);
+                ui.add(egui::Label::new(RichText::new(trf("Табличные части не прочитаны: {}", &[&e])).font(kit::sans(theme::T_META)).color(l.bad)).wrap());
+            }
+            for sec in sections.iter().flat_map(|v| v.iter()) {
+                ui.add_space(S2);
+                ui.painter().hline(ui.max_rect().x_range(), ui.cursor().top(), egui::Stroke::new(1.0, l.line));
+                ui.add_space(S2);
+                ui.add(egui::Label::new(RichText::new(trf("Табличная часть «{}» · {}", &[&sec.title, &sec.count])).font(kit::sans(theme::T_META)).color(l.text3)).truncate());
+                if sec.count == 0 {
+                    ui.label(RichText::new(tr("нет строк")).font(kit::sans(theme::T_SMALL)).color(l.text3));
+                }
+                for (line, tip) in &sec.lines {
+                    let resp = ui.add(egui::Label::new(RichText::new(line).font(kit::sans(theme::T_SMALL)).color(l.text)).truncate());
+                    kit::tip(resp, tip);
+                }
+                if sec.count > sec.lines.len() {
+                    ui.label(RichText::new(trf("и ещё {}", &[&(sec.count - sec.lines.len())])).font(kit::sans(theme::T_META)).color(l.text3));
+                }
             }
         });
         let foot = Rect::from_min_max(pos2(ui.max_rect().left(), ui.max_rect().bottom() - 36.0), ui.max_rect().max);
         let mut f = ui.new_child(UiBuilder::new().max_rect(foot).layout(egui::Layout::top_down(egui::Align::Min)));
-        f.add(egui::Label::new(RichText::new(tr("Ссылки показаны именем записи, на которую указывают.")).font(kit::sans(theme::T_META)).color(l.text3)).wrap());
+        f.add(egui::Label::new(RichText::new(tr("Ссылки показаны именем записи; щелчок — открыть её карточку.")).font(kit::sans(theme::T_META)).color(l.text3)).wrap());
+        if let Some(to) = go {
+            self.follow(&ctx, to);
+        }
+    }
+
+    /// What the card shows besides the cells, once per record and per arrival of references, names and
+    /// tabular sections: where each reference leads, and the rows of the record's tabular sections.
+    fn build_card(&mut self, table: usize, ri: usize) {
+        let Some(rows) = &self.rows else { return };
+        let has_refs = self.refs.is_some();
+        let lk = (table, self.page, ri, has_refs);
+        if self.links.as_ref().is_none_or(|(k, _)| *k != lk) {
+            let raw = rows.rows.get(ri);
+            let v: Vec<Option<Spot>> = (0..self.heads.len())
+                .map(|c| {
+                    let is_ref = rows.fields.get(c).is_some_and(|f| f.kind == 'R' && f.name != "ID");
+                    let val = raw.and_then(|r| r.get(c))?;
+                    if !is_ref {
+                        return None;
+                    }
+                    self.refs.as_ref().and_then(|m| ref_spot(m, val))
+                })
+                .collect();
+            self.links = Some((lk, v));
+        }
+        let kids = match self.kids.get(&table) {
+            Some(Kids::Ready(k)) => Some(k.clone()),
+            _ => None,
+        };
+        let sk = (table, self.page, ri, kids.is_some(), self.names.is_some() && has_refs);
+        if self.sections.as_ref().is_some_and(|(k, _)| *k == sk) {
+            return;
+        }
+        let mut out = Vec::new();
+        let id = rows.fields.iter().position(|f| f.name == "ID" && f.kind == 'R').and_then(|c| rows.rows.get(ri)?.get(c));
+        if let (Some(kids), Some(id)) = (&kids, id) {
+            for (sub, index) in kids.iter() {
+                let t = &self.dump.tables[*sub];
+                let title = self.titles.get(*sub).map(|s| s.rsplit('.').next().unwrap_or("").to_string()).unwrap_or_else(|| t.name.clone());
+                let found = index.get(id).map(Vec::as_slice).unwrap_or_default();
+                let from = body_start(&t.fields);
+                let cap = |f: &dt::Field| self.names.as_ref().and_then(|n| n.field_caption(&dt::raw_field(f))).unwrap_or_else(|| f.name.clone());
+                let shown = |f: &dt::Field, v: &str| -> String {
+                    match (f.kind, &self.refs) {
+                        ('R', Some(m)) => match m.get(v) {
+                            Some((_, _, w)) => w.clone(),
+                            None if v.chars().all(|c| c == '0') => String::new(),
+                            None => v.to_string(),
+                        },
+                        _ => v.to_string(),
+                    }
+                };
+                let lines = found
+                    .iter()
+                    .take(SECTION_ROWS)
+                    .map(|r| {
+                        let vals: Vec<(String, String)> = t.fields.iter().enumerate().skip(from).map(|(c, f)| (cap(f), shown(f, r.get(c).map(String::as_str).unwrap_or("")))).collect();
+                        let line = vals.iter().map(|(_, v)| v.as_str()).filter(|v| !v.is_empty()).collect::<Vec<_>>().join(" · ");
+                        let tip = vals.iter().map(|(k, v)| format!("{k}: {v}")).collect::<Vec<_>>().join("\n");
+                        (line, tip)
+                    })
+                    .collect();
+                out.push(Section { title, count: found.len(), lines });
+            }
+        }
+        self.sections = Some((sk, Arc::new(out)));
     }
 }
 
@@ -752,8 +1098,11 @@ mod tests {
         let cells = vec![vec!["00-1".to_string(), "Товар \"А\"".to_string()], vec!["00-2".into(), "Услуга".into()]];
         assert_eq!(filter_rows(&cells, ""), [0, 1]);
         assert_eq!(filter_rows(&cells, "  услуга "), [1]);
-        let csv = to_csv(&["Код".into(), "Наименование".into()], &cells, &[0]);
+        let heads = ["Код".to_string(), "Наименование".to_string()];
+        let csv = to_csv(&heads, &cells, &[0], &[0, 1]);
         assert_eq!(csv, "\u{feff}\"Код\";\"Наименование\"\n\"00-1\";\"Товар \"\"А\"\"\"\n");
+        // hidden columns are not written
+        assert_eq!(to_csv(&heads, &cells, &[1], &[1]), "\u{feff}\"Наименование\"\n\"Услуга\"\n");
     }
 
     #[test]
@@ -762,5 +1111,57 @@ mod tests {
         assert_eq!(page_buttons(0, 241), [Some(0), Some(1), None, Some(240)]);
         assert_eq!(page_buttons(100, 241), [Some(0), None, Some(99), Some(100), Some(101), None, Some(240)]);
         assert_eq!(page_buttons(240, 241), [Some(0), None, Some(239), Some(240)]);
+    }
+
+    #[test]
+    fn column_choice_keeps_one_and_resets() {
+        let mut h = HashSet::new();
+        assert_eq!(visible_cols(3, None), [0, 1, 2]);
+        toggle_col(&mut h, 3, 1);
+        assert_eq!(visible_cols(3, Some(&h)), [0, 2]);
+        toggle_col(&mut h, 3, 0);
+        assert_eq!(visible_cols(3, Some(&h)), [2]);
+        // the last shown column stays
+        toggle_col(&mut h, 3, 2);
+        assert_eq!(visible_cols(3, Some(&h)), [2]);
+        // a hidden column comes back; a column past the end is not hidden
+        toggle_col(&mut h, 3, 0);
+        toggle_col(&mut h, 3, 7);
+        assert_eq!(visible_cols(3, Some(&h)), [0, 2]);
+        // «Все»
+        h.clear();
+        assert_eq!(visible_cols(3, Some(&h)), [0, 1, 2]);
+    }
+
+    #[test]
+    fn references_lead_to_records_and_back() {
+        let mut refs = dt::Refs::new();
+        refs.insert("ab".repeat(16), (4, 431, "Склад 1".into()));
+        let to = ref_spot(&refs, &"ab".repeat(16)).unwrap();
+        assert_eq!(to, Spot { table: 4, row: 431 });
+        assert_eq!((to.page(), to.within()), (2, 31));
+        assert!(ref_spot(&refs, &"0".repeat(32)).is_none());
+        let mut t = Trail::default();
+        let a = Spot { table: 1, row: 5 };
+        let b = Spot { table: 4, row: 431 };
+        t.push(a);
+        t.push(a);
+        t.push(b);
+        assert_eq!(t.back(), Some(b));
+        assert_eq!(t.back(), Some(a));
+        assert!(t.back().is_none() && t.is_empty());
+        for row in 0..150 {
+            t.push(Spot { table: 0, row });
+        }
+        assert_eq!(t.spots.len(), Trail::MAX);
+        assert_eq!(t.back(), Some(Spot { table: 0, row: 149 }));
+    }
+
+    #[test]
+    fn section_rows_start_after_the_owner_fields() {
+        let f = |n: &str| dt::Field { name: n.into(), kind: 'S', len: 0, prec: 0, nullable: false, types: Vec::new(), with_table: false };
+        assert_eq!(body_start(&[f("Reference1_ID"), f("Fld9"), f("KeyField"), f("LineNo"), f("Fld10")]), 3);
+        assert_eq!(body_start(&[f("Reference1_ID"), f("Fld10")]), 1);
+        assert_eq!(body_start(&[]), 0);
     }
 }

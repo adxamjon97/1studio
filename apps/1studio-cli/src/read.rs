@@ -470,7 +470,7 @@ pub fn run(args: Vec<std::ffi::OsString>) -> Result<()> {
                     for row in &mut r.rows {
                         for (c, v) in row.iter_mut().enumerate() {
                             if r.fields.get(c).is_some_and(|f| f.kind == 'R')
-                                && let Some((t, w)) = m.get(v.as_str()) {
+                                && let Some((t, _, w)) = m.get(v.as_str()) {
                                     *v = format!("{}: {w}", d.tables[*t].name);
                                 }
                         }
