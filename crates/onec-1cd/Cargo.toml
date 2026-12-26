@@ -1,9 +1,13 @@
 [package]
 name = "onec-1cd"
-description = "Read-only reader of 1C:Enterprise 8 file databases (.1CD), formats 8.2.14 and 8.3.8"
+description = "Read-only reader of 1C:Enterprise 8 file databases (.1CD, formats 8.2.14 and 8.3.8), infobase dumps (.dt) and event logs"
 version = "0.10.0"
 edition = "2021"
 license = "MIT"
+repository = "https://github.com/adxamjon97/1studio"
+readme = "README.md"
+keywords = ["1c", "1cd", "database", "reader", "bsl"]
+categories = ["database", "parser-implementations"]
 
 [dependencies]
 anyhow = "1"
