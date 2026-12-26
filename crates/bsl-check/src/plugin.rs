@@ -71,7 +71,7 @@ pub fn module_kind(name: &str) -> Option<ModuleType> {
 impl PluginRule {
     /// A rule from the text of its JSON file.
     pub fn parse(text: &str, file: &Path) -> Result<PluginRule, String> {
-        let v: Value = serde_json::from_str(text).map_err(|e| format!("не JSON: {e}"))?;
+        let v: Value = parse_json(text).map_err(|e| e.to_string())?;
         let s = |k: &str| v.get(k).and_then(|x| x.as_str()).map(String::from);
         let key = s("key").ok_or("нет поля key")?;
         if key.is_empty() || !key.chars().all(|c| c.is_alphanumeric() || c == '_') {
@@ -178,22 +178,130 @@ impl PluginRule {
         out
     }
 
+    /// Every example of the rule checked: the bad ones first, then the good ones.
+    pub fn run_examples(&self) -> Vec<ExampleResult> {
+        let run = |bad: bool, list: &[String]| -> Vec<ExampleResult> {
+            list.iter()
+                .enumerate()
+                .map(|(index, code)| {
+                    let found = self.check(&Module::parse("example.bsl", code)).into_iter().map(|d| (d.range.0 .0 + 1, d.message)).collect();
+                    ExampleResult { bad, index, found }
+                })
+                .collect()
+        };
+        let mut v = run(true, &self.bad);
+        v.extend(run(false, &self.good));
+        v
+    }
+
     /// The rule's own examples: problems found (empty - all fine).
     pub fn self_test(&self) -> Vec<String> {
-        let mut errs = Vec::new();
-        for (i, code) in self.bad.iter().enumerate() {
-            if self.check(&Module::parse("example.bsl", code)).is_empty() {
-                errs.push(format!("examples.bad[{i}]: ничего не найдено, а должно"));
-            }
-        }
-        for (i, code) in self.good.iter().enumerate() {
-            let found = self.check(&Module::parse("example.bsl", code));
-            if let Some(d) = found.first() {
-                errs.push(format!("examples.good[{i}]: найдено в строке {}: {}", d.range.0 .0 + 1, d.message));
-            }
-        }
-        errs
+        self.run_examples()
+            .into_iter()
+            .filter(|e| !e.pass())
+            .map(|e| match (e.bad, e.found.first()) {
+                (true, _) => format!("examples.bad[{}]: ничего не найдено, а должно", e.index),
+                (false, Some((line, msg))) => format!("examples.good[{}]: найдено в строке {line}: {msg}", e.index),
+                (false, None) => unreachable!(),
+            })
+            .collect()
     }
+}
+
+/// One example of a rule checked: a bad one (`bad`, must be found) or a good one (must be left alone).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExampleResult {
+    pub bad: bool,
+    /// Its place in `examples.bad` or `examples.good`.
+    pub index: usize,
+    /// What the rule found: line (from 1) and message.
+    pub found: Vec<(usize, String)>,
+}
+
+impl ExampleResult {
+    pub fn pass(&self) -> bool {
+        self.bad != self.found.is_empty()
+    }
+}
+
+/// A JSON text that does not parse: where and why (line and column from 1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct JsonError {
+    pub line: usize,
+    pub column: usize,
+    pub message: String,
+}
+
+impl std::fmt::Display for JsonError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "не JSON: строка {}, столбец {}: {}", self.line, self.column, self.message)
+    }
+}
+
+/// The text as JSON, or where it breaks.
+pub fn parse_json(text: &str) -> Result<Value, JsonError> {
+    serde_json::from_str(text).map_err(|e| {
+        let full = e.to_string();
+        // serde_json ends its message with " at line L column C": the place is given apart
+        let message = full.rsplit_once(" at line ").map_or(full.as_str(), |(m, _)| m).to_string();
+        JsonError { line: e.line(), column: e.column(), message }
+    })
+}
+
+/// A new rule to start from (`edtconv rules new KEY`, «Создать из шаблона»): a parse tree query with one bad and
+/// one good example, which it passes.
+pub fn template(key: &str) -> Value {
+    serde_json::json!({
+        "$schema": "https://edtconv.local/plugin-schema.json",
+        "key": key,
+        "name": "Короткое название правила",
+        "description": "Почему так писать плохо и как надо.",
+        "level": "warning",
+        "message": "Замечание: {text}",
+        "modules": [],
+        "query": "(method_call name: (identifier) @name (#match? @name \"^(?i)(сообщить|message)$\")) @hit",
+        "examples": {
+            "bad": ["Сообщить(\"Готово\");"],
+            "good": ["ОбщегоНазначения.СообщитьПользователю(\"Готово\");"]
+        }
+    })
+}
+
+/// The parse tree of a piece of code as an indented S-expression with field names and the text of leaves
+/// (`edtconv rules tree`, «Дерево примера»): what a query is written against.
+pub fn tree_text(code: &str) -> String {
+    fn walk(n: tree_sitter::Node, field: Option<&str>, depth: usize, text: &str, out: &mut String) {
+        if !n.is_named() {
+            return;
+        }
+        out.push_str(&"  ".repeat(depth));
+        if let Some(f) = field {
+            out.push_str(f);
+            out.push_str(": ");
+        }
+        out.push('(');
+        out.push_str(n.kind());
+        let mut c = n.walk();
+        let kids: Vec<_> = n.children(&mut c).collect();
+        if kids.iter().all(|k| !k.is_named()) {
+            let t = &text[n.byte_range()];
+            if t.chars().count() <= 80 && !t.contains('\n') {
+                out.push_str(&format!(" {t:?}"));
+            }
+            out.push_str(")\n");
+            return;
+        }
+        out.push('\n');
+        for (i, k) in kids.iter().enumerate() {
+            walk(*k, n.field_name_for_child(i as u32), depth + 1, text, out);
+        }
+        out.pop();
+        out.push_str(")\n");
+    }
+    let m = Module::parse("example.bsl", code);
+    let mut s = String::new();
+    walk(m.tree.root_node(), None, 0, &m.text, &mut s);
+    s
 }
 
 /// Rules of every `*.json` in a directory (sorted by name); unreadable ones as (file, error).

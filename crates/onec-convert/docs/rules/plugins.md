@@ -10,6 +10,10 @@
   находки в файле.
 - Шаблон: `edtconv rules new МойКлюч > .edtconv/rules/МойКлюч.json`.
 - Схема файла: `edtconv rules schema` (JSON Schema, `docs/rules/plugin-schema.json`).
+- В окне 1Studio: «Проверка кода» → «Правила» — список правил проекта с итогом их примеров и ошибкой JSON
+  со строкой, редактор (форма или JSON), «Проверить правило» (= `rules test`), «Сохранить» (файл пишется
+  целиком и только в `.edtconv/rules`). Поля, которых нет в форме (`type`, `severity`, `capture`, свои), при
+  сохранении остаются как были; при смене `level` убираются `type` и `severity` прежнего уровня.
 - Правило попадает в `edtconv check`, в `--report` и в `--json` для SonarQube, как встроенное.
   Уровень `error` даёт код выхода 1.
 

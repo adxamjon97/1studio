@@ -6,6 +6,7 @@ pub mod lexer;
 pub mod methods;
 pub mod rule_docs;
 pub mod rules;
+pub mod rule_files;
 pub mod structure;
 pub mod handlers;
 pub mod subsystems;

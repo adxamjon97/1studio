@@ -127,6 +127,8 @@ pub struct Config {
     pub convert_src: String,
     pub convert_dst: String,
     pub check_path: String,
+    /// «Проверка кода» → «Правила»: the BSL Language Server program (empty: looked for as `check --bsl-ls` does).
+    pub bsl_ls_path: String,
     /// «Редактор»: the workspace folder (empty: ~/1c-workspace).
     pub editor_workspace: String,
     /// Bases folded in the list (by folder name).
@@ -154,6 +156,7 @@ impl Default for Config {
             convert_src: String::new(),
             convert_dst: String::new(),
             check_path: String::new(),
+            bsl_ls_path: String::new(),
             editor_workspace: String::new(),
             folded: vec![],
             base_platform: Default::default(),

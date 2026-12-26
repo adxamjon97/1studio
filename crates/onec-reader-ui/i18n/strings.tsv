@@ -1140,3 +1140,94 @@ F8; предыдущее — Shift+F8	F8; previous — Shift+F8	F8; oldingisi �
 все	all	hammasi
 всего замечаний: {}	findings in all: {}	jami eslatmalar: {}
 файлов {} · ошибок {} · предупреждений {} · стиль {} · {}	files {} · errors {} · warnings {} · style {} · {}	fayllar {} · xatolar {} · ogohlantirişlar {} · uslub {} · {}
+BSL LS не найден — флажок недоступен, пока не указан путь к программе.	BSL LS not found — the checkbox is off until the program's path is set.	BSL LS topilmadi — dastur yöli körsatilmagunça belgi işlamaydi.
+JSON не разобран	JSON not parsed	JSON tahlil qilinmadi
+{} из {} примеров прошли.	{} of {} examples passed.	{} / {} misol ötdi.
+Вид узла	Node kind	Tugun turi
+Виды узлов	Node kinds	Tugun turlari
+Включаются и выключаются в .bsl-language-server.json проекта	Switched on and off in the project's .bsl-language-server.json	Loyihaning .bsl-language-server.json faylida yoqiladi va öçiriladi
+Включить или выключить правило (сохраняется сразу)	Switch the rule on or off (saved at once)	Qoidani yoqiş yoki öçiriş (darhol saqlanadi)
+Все виды узлов грамматики BSL	Every node kind of the BSL grammar	BSL grammatikasining barça tugun turlari
+Все примеры прошли: {} из {}.	All examples passed: {} of {}.	Barça misollar ötdi: {} / {}.
+Встроенные (bsl-check)	Built-in (bsl-check)	Içki (bsl-check)
+Выберите правило	Choose a rule	Qoidani tanlang
+Выбрать папку…	Choose a folder…	Papkani tanlaş…
+Дерево примера	Example tree	Misol daraxti
+Дерево разбора	Parse tree	Tahlil daraxti
+Дерево разбора первого плохого примера	Parse tree of the first bad example	Birinçi yomon misolning tahlil daraxti
+Дерево разбора первого плохого примера: по нему пишется запрос	Parse tree of the first bad example: the query is written against it	Birinçi yomon misolning tahlil daraxti: söröv unga qarab yoziladi
+Должно найти — плохой код	Must find — bad code	Topişi kerak — yomon kod
+Ещё все правила BSL Language Server в следующей проверке; нужна Java, проверка медленнее	Every BSL Language Server rule too in the next check; needs Java, slower	Keyingi tekşiruvda BSL Language Server'ning barça qoidalari ham; Java kerak, sekinroq
+Записать правило в его файл (Ctrl+S)	Write the rule to its file (Ctrl+S)	Qoidani öz fayliga yoziş (Ctrl+S)
+Изменения правила не сохранены	The rule's changes are not saved	Qoida özgarişlari saqlanmagan
+Или создайте новое из шаблона: поиск, сообщение и примеры	Or make a new one from the template: search, message and examples	Yoki andozadan yangisini yarating: qidiruv, xabar va misollar
+Имя файла правила — только ИМЯ.json	A rule file name is only NAME.json	Qoida fayli nomi — faqat NOM.json
+Как искать	How to search	Qanday qidiriş
+Как установить	How to install	Qanday örnatiş
+Ключ	Key	Kalit
+Ключ или название	Key or name	Kalit yoki nom
+Ключ, уровень и включение попадают в отчёт и в JSON для SonarQube так же, как у встроенных правил.	Key, level and on/off go into the report and the SonarQube JSON the same as for built-in rules.	Kalit, daraja va yoqilganlik hisobotga va SonarQube uçun JSON'ga içki qoidalardagi kabi tuşadi.
+Модули (пусто — все)	Modules (empty — all)	Modullar (böş — barçasi)
+Модуль HTTP-сервиса	HTTP service module	HTTP-servis moduli
+Модуль веб-сервиса	Web service module	Veb-servis moduli
+Модуль формы	Form module	Forma moduli
+Название	Name	Nomi
+Найденный узел помечается @hit; другие захваты (@name) можно вставить в сообщение	Mark the found node @hit; other captures (@name) can go into the message	Topilgan tugun @hit bilan belgilanadi; boşqa uşlamalar (@name) xabarga qöyilişi mumkin
+Не должно найти — хороший код	Must not find — good code	Topmasligi kerak — yaxşi kod
+Неизвестный вид модуля	Unknown module kind	Nomaʼlum modul turi
+Новое	New	Yangi
+Новое правило из шаблона	New rule from the template	Andozadan yangi qoida
+НовоеПравило	NewRule	YangiQoida
+Папка проекта со своими правилами	Project folder with own rules	Öz qoidalari bor loyiha papkasi
+Папка:	Folder:	Papka:
+Плохой пример {} не найден: поправьте поиск или сам пример.	Bad example {} not found: fix the search or the example.	Yomon misol {} topilmadi: qidiruvni yoki misolning özini tuzating.
+Полная проверка BSL LS	Full BSL LS check	Töliq BSL LS tekşiruvi
+Правила	Rules	Qoidalar
+Правила другого проекта	Rules of another project	Boşqa loyiha qoidalari
+Правила пишутся только в папку .edtconv/rules проекта	Rules are written only into the project's .edtconv/rules folder	Qoidalar faqat loyihaning .edtconv/rules papkasiga yoziladi
+Правило изменено после проверки: нажмите «Проверить правило»	The rule changed after the check: press «Check rule»	Qoida tekşiruvdan keyin özgardi: «Qoidani tekşiriş» ni bosing
+Правило не загружается	The rule does not load	Qoida yuklanmaydi
+Правило с ошибкой не включается: откройте его и поправьте	A rule with an error cannot be switched on: open it and fix it	Xatoli qoida yoqilmaydi: uni oçib tuzating
+Правило сохранено	Rule saved	Qoida saqlandi
+Правило — один JSON-файл: поиск по дереву разбора или регулярным выражением, с примерами.	A rule is one JSON file: a search over the parse tree or by a regular expression, with examples.	Qoida — bitta JSON fayl: tahlil daraxti yoki muntazam ifoda böyiça qidiruv, misollar bilan.
+Пример {}	Example {}	Misol {}
+Примеров нет: добавьте плохой и хороший код, чтобы правило проверяло себя.	No examples: add bad and good code so the rule checks itself.	Misollar yöq: qoida özini tekşirişi uçun yomon va yaxşi kod qöşing.
+Проверить правило	Check rule	Qoidani tekşiriş
+Проверить правило на его примерах	Check the rule on its examples	Qoidani öz misollarida tekşiriş
+Проверяю примеры…	Checking examples…	Misollar tekşirilmoqda…
+Программа BSL Language Server	BSL Language Server program	BSL Language Server dasturi
+Регулярное выражение	Regular expression	Muntazam ifoda
+Свои правила	Own rules	Öz qoidalar
+Свои правила JSON: добавляются без пересборки, проверяются на своих примерах	Own JSON rules: added without rebuilding, checked on their own examples	Öz JSON qoidalar: qayta yiğmasdan qöşiladi, öz misollarida tekşiriladi
+Свои правила лежат в его папке .edtconv/rules	Own rules live in its .edtconv/rules folder	Öz qoidalar uning .edtconv/rules papkasida turadi
+Своих правил пока нет	No own rules yet	Hozirça öz qoidalar yöq
+Сначала укажите программу BSL LS	Set the BSL LS program first	Avval BSL LS dasturini körsating
+Создать из шаблона	Create from template	Andozadan yaratiş
+Сообщение — {text}: найденный текст, {имя}: текст захвата @имя	Message — {text}: the found text, {name}: the text of capture @name	Xabar — {text}: topilgan matn, {nom}: @nom uşlamasi matni
+Страница выпусков BSL Language Server	BSL Language Server releases page	BSL Language Server relizlari sahifasi
+Только буквы, цифры и _; так правило называется в отчёте	Only letters, digits and _; the rule's name in the report	Faqat harflar, raqamlar va _; hisobotda qoida şu nom bilan çiqadi
+Убрать пример	Remove example	Misolni olib taşlaş
+Указать путь…	Set path…	Yölni körsatiş…
+Уровень	Level	Daraja
+Файл {} уже есть: дайте правилу другой ключ	File {} already exists: give the rule another key	{} fayli allaqaçon bor: qoidaga boşqa kalit bering
+Хороший пример {} найден в строке {}: {}	Good example {} found on line {}: {}	Yaxşi misol {} {}-qatorda topildi: {}
+включено по умолчанию	on by default	standart böyiça yoqilgan
+выключено по умолчанию	off by default	standart böyiça öçirilgan
+дерево разбора	parse tree	tahlil daraxti
+добавить	add	qöşiş
+другая папка…	another folder…	boşqa papka…
+другой путь…	another path…	boşqa yöl…
+изменено	changed	özgartirilgan
+найдено {}	found {}	topildi: {}
+найдено в строке {}	found on line {}	{}-qatorda topildi
+не JSON: строка {}, столбец {}: {}	not JSON: line {}, column {}: {}	JSON emas: {}-qator, {}-ustun: {}
+не найдено	not found	topilmadi
+нет примеров	no examples	misol yöq
+новое, не сохранено	new, not saved	yangi, saqlanmagan
+открыть	open	oçiş
+ошибка	error	xato
+правил: {} · включено: {}	rules: {} · on: {}	qoidalar: {} · yoqilgan: {}
+пример	example	misol
+регулярное выражение	regular expression	muntazam ifoda
+файлов: {} · включено: {}	files: {} · on: {}	fayllar: {} · yoqilgan: {}
+чисто	clean	toza
