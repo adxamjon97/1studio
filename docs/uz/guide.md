@@ -56,6 +56,10 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 - Daraxt konfiguratordagi kabi: barça obyektlar, jumladan rollar, quyi tizimlar, umumiy rekvizitlar, reglament vazifalari; har bir sinfning öz belgisi bor.
 - Quyi tizim böyiça saralaş: daraxt ustidagi röyxat yoki daraxtdagi quyi tizimni bosiş. Quyi tizimga va uning ostidagilarga kirganlar körsatiladi.
 - Modulni bossangiz u oçiladi va sohalari hamda metodlari körinadi; strelka ularni yiğadi. Daraxtda yiğilgan metod matnda ham yiğiladi. «Barça protsedura va funksiyalarni yiğiş» va «Hammasini oçiş» tugmalari matn ustida.
+## Manba obyektlari va formalari
+- XML yuklama yoki EDT loyihasidagi obyekt bosilsa, u Konfiguratordagi kabi, öz `.xml` yoki `.mdo` faylidan körsatiladi: asosiy xossalar rusça nomlari bilan (qolganlari — XMLdagiday, havola orqali), rekvizitlar turlari va töldirilişni tekşiriş bilan, jadval qismlari (bosilsa ustunlari çiqadi), oçiş uçun formalar va modullar. Standart rekvizitlar yaşirilgan, «standartlarni körsatiş» ularni çiqaradi.
+- Forma `Form.xml` (yuklama) yoki `Form.form` (EDT) böyiça eskiz bölib oçiladi; öngda — elementlar daraxti va tanlangan elementning xossalari, hodisa işlovçilari forma moduliga havola. Element daraxtda yoki eskizni bosib tanlanadi. Eskiz çiza olmaydigan elementlar (HTML maydoni, diagrammalar, jadval hujjati) öz örnini punktir ramkada saqlaydi.
+- Sarlavhada nima oçilgani körinadi: «XML yuklanma» yoki «EDT loyihasi» moslik rejimi bilan. Fayli öqilmaydigan obyekt daraxtda qizil, sababi — maslahatda.
 ## Tekşiruv
 - Kod öz qoidalarimiz bilan tekşiriladi (bsl-check, edtconv check dagi qoidalar), Java va taşqi BSL LS siz.
 - AI agentlar uçun MCP server (`1studio-cli mcp`, `check_code` vositasi) ham şu tekşiruvni işlatadi; BSL LS (Java) faqat `bsl_ls: true` bilan, uning izohlari bizniklariga qöşiladi.

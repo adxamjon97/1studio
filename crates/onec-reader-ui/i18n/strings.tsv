@@ -1297,3 +1297,149 @@ JSON не разобран	JSON not parsed	JSON tahlil qilinmadi
 регулярное выражение	regular expression	muntazam ifoda
 файлов: {} · включено: {}	files: {} · on: {}	fayllar: {} · yoqilgan: {}
 чисто	clean	toza
+Иерархический	Hierarchical	Ierarxik
+Вид иерархии	Hierarchy kind	Ierarxiya turi
+Ограничение количества уровней	Limit the number of levels	Darajalar sonini çeklaş
+Количество уровней	Number of levels	Darajalar soni
+Группы сверху	Groups on top	Guruhlar yuqorida
+Владельцы	Owners	Egalar
+Использование подчинения	Subordination use	Böysunuvdan foydalaniş
+Длина кода	Code length	Kod uzunligi
+Тип кода	Code type	Kod turi
+Допустимая длина кода	Allowed code length	Kodning ruxsat etilgan uzunligi
+Серии кодов	Code series	Kod seriyalari
+Длина наименования	Description length	Nom uzunligi
+Тип номера	Number type	Raqam turi
+Длина номера	Number length	Raqam uzunligi
+Допустимая длина номера	Allowed number length	Raqamning ruxsat etilgan uzunligi
+Периодичность номера	Number periodicity	Raqam davriyligi
+Контроль уникальности	Check uniqueness	Takrorlanmasligini tekşiriş
+Автонумерация	Autonumbering	Avtoraqamlaş
+Основное представление	Default presentation	Asosiy körinişi
+Ввод по строке	Input by string	Qator böyiça kiritiş
+Проведение	Posting	Ötkaziş
+Оперативное проведение	Real-time posting	Tezkor ötkaziş
+Удаление движений	Register records deletion	Harakatlarni öçiriş
+Запись движений при проведении	Register records writing on post	Ötkazişda harakatlarni yoziş
+Проведение в привилегированном режиме	Post in privileged mode	Imtiyozli rejimda ötkaziş
+Отмена проведения в привилегированном режиме	Unpost in privileged mode	Imtiyozli rejimda ötkazişni bekor qiliş
+Движения	Register records	Harakatlar
+Ввод на основании	Based on	Asosida kiritiş
+Периодичность	Periodicity	Davriylik
+Режим записи	Write mode	Yoziş rejimi
+Вид регистра	Register kind	Registr turi
+Основной отбор по периоду	Main filter on period	Davr böyiça asosiy saralaş
+Способ редактирования	Edit type	Tahrirlaş usuli
+Создание при вводе	Create on input	Kiritişda yaratiş
+Режим управления блокировкой	Data lock control mode	Bloklaşni boşqariş rejimi
+Полнотекстовый поиск	Full-text search	Töliq matnli qidiruv
+История данных	Data history	Maʼlumotlar tarixi
+Стандартные команды	Standard commands	Standart buyruqlar
+Включать в содержание справки	Include in help contents	Yordam mundarijasiga qöşiş
+Представление объекта	Object presentation	Obyekt körinişi
+Представление списка	List presentation	Röyxat körinişi
+Пояснение	Explanation	Izoh
+Основная схема компоновки	Main data composition schema	Asosiy kompanovka sxemasi
+Основная форма объекта	Default object form	Obyektning asosiy formasi
+Основная форма списка	Default list form	Röyxatning asosiy formasi
+Основная форма для выбора	Default choice form	Tanlaş uçun asosiy forma
+Основная форма группы	Default folder form	Guruhning asosiy formasi
+Основная форма выбора группы	Default folder choice form	Guruh tanlaşning asosiy formasi
+Основная форма записи	Default record form	Yozuvning asosiy formasi
+Основная форма	Default form	Asosiy forma
+Основная форма настроек	Default settings form	Sozlamalarning asosiy formasi
+Основная форма варианта	Default variant form	Variantning asosiy formasi
+Вспомогательная форма	Auxiliary form	Yordamçi forma
+Да	Yes	Ha
+Нет	No	Yöq
+Групп и элементов	Folders and items	Guruhlar va elementlar
+Элементов	Items	Elementlar
+В виде наименования	As description	Nom sifatida
+В виде кода	As code	Kod sifatida
+В виде номера	As number	Raqam sifatida
+Строковый	String	Satrli
+Числовой	Number	Sonli
+Переменная	Variable	Özgaruvçan
+Фиксированная	Fixed	Qatʼiy
+Во всем справочнике	Whole catalog	Butun maʼlumotnomada
+В пределах подчинения	Within subordination	Böysunuv doirasida
+В пределах подчинения владельцу	Within owner subordination	Egaga böysunuv doirasida
+Элементам	To items	Elementlarga
+Группам	To folders	Guruhlarga
+Группам и элементам	To folders and items	Guruhlar va elementlarga
+Непериодический	Nonperiodical	Davriy emas
+В пределах секунды	Within a second	Bir soniya doirasida
+В пределах дня	Within a day	Bir kun doirasida
+В пределах месяца	Within a month	Bir oy doirasida
+В пределах квартала	Within a quarter	Bir çorak doirasida
+В пределах года	Within a year	Bir yil doirasida
+По позиции регистратора	By recorder position	Registrator örni böyiça
+Разрешить	Allow	Ruxsat beriş
+Запретить	Deny	Taqiqlaş
+Удалять автоматически	Delete automatically	Avtomatik öçiriş
+Удалять автоматически при отмене проведения	Delete automatically on unpost	Ötkaziş bekor qilinganda avtomatik öçiriş
+Записывать выбранные	Write selected	Tanlanganlarni yoziş
+Записывать измененные	Write modified	Özgarganlarni yoziş
+Подчинение регистратору	Subordinate to recorder	Registratorga böysunadi
+Независимый	Independent	Mustaqil
+Остатки	Balance	Qoldiqlar
+Обороты	Turnovers	Aylanmalar
+Управляемый	Managed	Boşqariladigan
+Автоматический	Automatic	Avtomatik
+Автоматический и управляемый	Automatic and managed	Avtomatik va boşqariladigan
+Использовать	Use	Foydalaniş
+Не использовать	Do not use	Foydalanmaslik
+В диалоге	In dialog	Dialogda
+В списке	In list	Röyxatda
+Обоими способами	Both ways	Ikkala usulda
+в файле нет описания объекта (Properties)	the file has no description of an object (Properties)	faylda obyekt tavsifi yöq (Properties)
+в описании объекта нет имени	the description of the object has no name	obyekt tavsifida nom yöq
+Путь к данным	Data path	Maʼlumotlar yöli
+Доступность	Enabled	Faollik
+это не описание управляемой формы	this is not a managed form description	bu boşqariladigan forma tavsifi emas
+XML-выгрузка	XML dump	XML yuklanma
+{} «{}» — не рисуется, показано место	{} «{}» — not drawn, its place is shown	{} «{}» — çizilmaydi, örni körsatilgan
+XML не читается	XML does not read	XML öqilmaydi
+Форма не читается	The form does not read	Forma öqilmaydi
+{}. Модуль формы открывается в дереве слева.	{}. The form module opens in the tree on the left.	{}. Forma moduli çapdagi daraxtda oçiladi.
+Читаю форму…	Reading the form…	Forma öqilmoqda…
+Эскиз показывает устройство формы, а не то, как её рисует 1С. Вкладки и поля можно нажимать, элемент выбирается щелчком; команды 1С не выполняются.	The sketch shows how the form is built, not how 1C paints it. Tabs and fields can be pressed, a click chooses an element; 1C commands do not run.	Eskiz formaning tuzilişini körsatadi, 1C uni qanday çizişini emas. Varaqlar va maydonlarni bosiş mumkin, element bosib tanlanadi; 1C buyruqlari bajarilmaydi.
+чтение описания объекта	reading the object description	obyekt tavsifini öqiş
+{}. Модули объекта по-прежнему открываются в дереве слева.	{}. The modules of the object still open in the tree on the left.	{}. Obyekt modullari avvalgiday çapdagi daraxtda oçiladi.
+Читаю описание объекта…	Reading the object description…	Obyekt tavsifi öqilmoqda…
+{} · изменён {}	{} · changed {}	{} · özgargan {}
+Формы и модули	Forms and modules	Formalar va modullar
+Свойств показано как в XML: {}	Properties shown as in XML: {}	XMLdagiday körsatilgan xossalar: {}
+{}{}: их русских названий пока нет в справочнике свойств Читателя.	{}{}: the Reader's list of properties has no Russian names for them yet.	{}{}: Öquvçining xossalar röyxatida ularning rusça nomlari hali yöq.
+Основные	Main	Asosiy
+Комментарий	Comment	Izoh
+Подсистемы	Subsystems	Quyi tizimlar
+скрыть свойства без русского названия	hide properties without a Russian name	rusça nomi yöq xossalarni yaşiriş
+ещё {} свойств — как в XML	{} more properties — as in XML	yana {} xossa — XMLdagiday
+{} · основная	{} · main	{} · asosiy
+У формы нет модуля: в Читателе она пока не открывается	The form has no module: the Reader does not open it yet	Formaning moduli yöq: Öquvçi uni hozirça oçmaydi
+Открыть эскиз формы	Open the form sketch	Forma eskizini oçiş
+У объекта нет форм и модулей.	The object has no forms or modules.	Obyektning formalari va modullari yöq.
+стандартные скрыты	standard ones hidden	standartlari yaşirilgan
+скрыть стандартные	hide standard	standartlarni yaşiriş
+показать стандартные	show standard	standartlarni körsatiş
+Проверка	Check	Tekşiruv
+Проверка заполнения: выдавать ошибку	Fill check: show an error	Töldirilişni tekşiriş: xato beriş
+Своих реквизитов нет.	No attributes of its own.	Öz rekvizitlari yöq.
+Измерения	Dimensions	Ölçovlar
+Ресурсы	Resources	Resurslar
+Реквизиты	Attributes	Rekvizitlar
+Значения	Values	Qiymatlar
+Табличные части	Tabular sections	Jadval qismlari
+Свернуть колонки	Hide the columns	Ustunlarni yiğiş
+Показать колонки	Show the columns	Ustunlarni körsatiş
+чтение формы	reading the form	formani öqiş
+рядом с модулем нет описания формы (Form.xml или Form.form)	there is no form description next to the module (Form.xml or Form.form)	modul yonida forma tavsifi yöq (Form.xml yoki Form.form)
+Обработчик «{}»	Handler «{}»	Işlovçi «{}»
+В модуле формы нет такого метода	The form module has no such method	Forma modulida bunday metod yöq
+Свойства элемента «{}»	Properties of «{}»	«{}» elementining xossalari
+Открыть обработчик в модуле формы	Open the handler in the form module	Işlovçini forma modulida oçiş
+У формы нет обработчиков событий.	The form has no event handlers.	Formada hodisa işlovçilari yöq.
+Выберите элемент в дереве или на эскизе, чтобы увидеть его свойства.	Choose an element in the tree or on the sketch to see its properties.	Xossalarini köriş uçun daraxtda yoki eskizda elementni tanlang.
+Свойства элемента не заданы.	The element has no properties set.	Element xossalari berilmagan.
+файл обрывается: XML не закончен	the file is cut short: the XML is not complete	fayl uzilgan: XML oxiriga yetmagan

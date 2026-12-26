@@ -22,6 +22,10 @@ impl App {
         };
         // studio: sources (no descriptions to read) and objects without modules: what is known of them
         let own: Vec<usize> = (0..mods.len()).filter(|&i| mods[i].class == class && mods[i].object == object).collect();
+        // studio (ST-18): an object of the sources with its own file shows what the file says
+        if db.is_sources() && self.source_object_page(ui, class, object, &own) {
+            return;
+        }
         if db.is_sources() || own.is_empty() {
             self.plain_object(ui, class, object, &own);
             return;

@@ -52,6 +52,10 @@ Viewing 1C without 1C, read-only: file infobases .1CD, and also .cf, .cfe, .epf,
 - A tree as in the Designer: every object, roles, subsystems, common attributes and scheduled jobs included; each class has its own mark.
 - Subsystem filter: the list above the tree, or a click on a subsystem in the tree. What the subsystem and those under it hold is shown.
 - A click on a module opens it and shows its regions and methods; the arrow folds them. A method folded in the tree is folded in the text too. «Fold all procedures and functions» and «Unfold all» are above the text.
+## Objects and forms of sources
+- A click on an object of an XML dump or an EDT project shows it as in the Designer, read from its `.xml` or `.mdo`: the main properties in Russian (the rest as written in XML, behind a link), attributes with types and the filling check, tabular sections (a click shows the columns), forms and modules to open. Standard attributes are hidden; «show standard» lists them.
+- A form opens as a sketch from `Form.xml` (dump) or `Form.form` (EDT); on the right are the tree of its elements and the properties of the chosen one, and its event handlers are links into the form module. An element is chosen in the tree or with a click on the sketch. Elements the sketch cannot draw (HTML field, charts, spreadsheet documents) keep their place in a dashed frame.
+- The head shows what was opened: «XML dump» or «EDT project» with the compatibility mode. An object whose file does not read turns red in the tree, the reason is in its tooltip.
 ## Checking
 - Code is checked with our rules (bsl-check, the same as edtconv check), without Java or an external BSL LS.
 - After «Magic», «Align» and fixes the check runs again, and line numbers of the remarks are updated.

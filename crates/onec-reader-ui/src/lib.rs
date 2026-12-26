@@ -24,6 +24,8 @@ mod objview;
 mod pages;
 pub mod settings;
 mod side;
+mod srcmeta;
+mod srcview;
 #[allow(dead_code)]
 pub mod theme;
 
@@ -157,6 +159,8 @@ pub struct App {
     pub unpack_job: Option<(PathBuf, Job<PathBuf>)>,
     /// studio: the name shown for sources (the .cf, not the folder it was unpacked to).
     pub source_name: Option<String>,
+    /// studio (ST-18): what the open sources are, for the head: «XML-выгрузка · 8.3.24», «Проект EDT».
+    pub source_kind: Option<String>,
     /// Every record with its own reference, to follow references (read in the background after opening).
     pub refs: Option<Arc<RefIndex>>,
     refs_job: Option<Job<RefIndex>>,
@@ -239,6 +243,7 @@ impl App {
             meta_job: None,
             unpack_job: None,
             source_name: None,
+            source_kind: None,
             refs: None,
             refs_job: None,
             links: None,
@@ -356,6 +361,7 @@ impl App {
         self.meta_job = None;
         self.settings.opened(shown);
         self.source_name = shown.file_name().map(|n| n.to_string_lossy().into_owned());
+        self.source_kind = Some(srcmeta::source_kind(&dir));
         self.source_file = shown.is_file().then(|| shown.to_path_buf());
     }
 
@@ -949,6 +955,9 @@ impl App {
                 l.text2,
                 (inner.width() * 0.3).max(120.0),
             );
+            if let Some(k) = self.source_kind.as_ref().filter(|_| db.is_sources()) {
+                x += 8.0 + kit::chip_at(&p, pos2(x + 10.0, y), k, l.accent);
+            }
             x += 10.0 + kit::chip_at(&p, pos2(x + 10.0, y), tr("только чтение"), l.text3);
         }
         // what is painted on the left takes its place, so the right side gets only the room that is left
