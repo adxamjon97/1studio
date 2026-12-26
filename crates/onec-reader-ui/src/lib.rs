@@ -26,6 +26,7 @@ pub mod settings;
 mod side;
 mod srcmeta;
 mod srcview;
+pub use srcview::ToEditor;
 #[allow(dead_code)]
 pub mod theme;
 
@@ -208,6 +209,9 @@ pub struct App {
     pub mxl_job: Option<(PathBuf, Job<onec_convert::sheet::Sheet>)>,
     /// studio (ST-39): a .dt, event log or .mxl that was opened here: 1Studio shows it in «Файлы».
     pub handoff: Option<PathBuf>,
+    /// studio (ST-18): «В редакторе» was pressed on an object, form or module of the sources: 1Studio opens the
+    /// file in «Редактор» (see [`App::hand_to_editor`]).
+    pub to_editor: Option<srcview::ToEditor>,
 }
 
 impl App {
@@ -272,6 +276,7 @@ impl App {
             mxl: None,
             mxl_job: None,
             handoff: None,
+            to_editor: None,
         }
     }
 

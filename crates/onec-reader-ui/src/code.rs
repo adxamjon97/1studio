@@ -1097,6 +1097,11 @@ impl App {
                         .font(kit::sans(theme::T_META))
                         .color(l.text3),
                 );
+                // studio (ST-18): the form is changed in «Редактор»
+                if db.is_sources() {
+                    let (file, form) = crate::srcview::module_target(&m);
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.editor_button(ui, file, form));
+                }
             });
         }
         ui.add_space(4.0);
@@ -1258,6 +1263,11 @@ impl App {
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 self.export_button(ui, ctx);
+                // studio (ST-18): a module of the sources is changed in «Редактор»
+                if self.db.as_ref().is_some_and(|d| d.is_sources()) {
+                    let (file, form) = crate::srcview::module_target(m);
+                    self.editor_button(ui, file, form);
+                }
             });
         });
         ui.horizontal(|ui| {

@@ -261,6 +261,10 @@ impl Doc {
                 self.checked = *n;
                 self.check = None;
             }
+        // the XML of an object (ST-18: «В редакторе» of an object without modules) is not checked as BSL
+        if !self.path.extension().is_some_and(|e| e.eq_ignore_ascii_case("bsl")) {
+            self.checked = self.edits;
+        }
         if self.check.is_none() && self.edits != self.checked {
             let now = ctx.input(|i| i.time);
             if now - self.edited_at >= CHECK_PAUSE {
@@ -452,6 +456,46 @@ impl Editor {
         let d = Doc::open(&m.path, &p.root, title)?;
         self.tabs.open(d, |d| d.path == m.path);
         self.selected = Some(project);
+        Ok(())
+    }
+
+    /// «В редакторе» of the Reader (ST-18): opens a file of the sources the Reader shows (`root`) as a tab. A
+    /// module of a project of the workspace opens as from the tree, its branch open; any other file (a module of
+    /// sources outside the workspace, the XML of an object without modules) opens with `root` as its project.
+    /// `form`: the module of a form opens with the form shown.
+    pub fn open_source(&mut self, root: &Path, file: &Path, form: bool) -> Result<(), String> {
+        if self.scanned.as_deref() != Some(self.root().as_path()) {
+            self.rescan();
+        }
+        let pi = self.projects.iter().position(|p| file.starts_with(&p.root));
+        match pi.and_then(|i| Module::of(&self.projects[i], file.to_path_buf()).map(|m| (i, m))) {
+            Some((i, m)) => {
+                if !m.object.is_empty() {
+                    self.open_branch(i, &m.class, &m.object);
+                }
+                self.open_module(i, &m)?;
+            }
+            None => {
+                let project = pi.map_or_else(|| root.to_path_buf(), |i| self.projects[i].root.clone());
+                let title = workspace::detect(root)
+                    .filter(|_| pi.is_none())
+                    .and_then(|p| Module::of(&p, file.to_path_buf()))
+                    .map(|m| module_title(&m))
+                    .unwrap_or_else(|| file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+                if self.tabs.items.iter().any(|d| d.path == file) {
+                    self.tabs.open_existing(|d| d.path == file);
+                } else {
+                    let d = Doc::open(file, &project, title)?;
+                    self.tabs.open(d, |d| d.path == file);
+                }
+                if pi.is_some() {
+                    self.selected = pi;
+                }
+            }
+        }
+        if let Some(d) = self.tabs.get_mut() {
+            d.show_form = form && d.form.is_some();
+        }
         Ok(())
     }
 
@@ -681,6 +725,14 @@ impl Studio {
                 self.toast_info(ctx, tr("Создаю проект"), trf("{} → {}", &[&file.display(), &dst.display()]));
             }
             Err(e) => self.toast_bad(ctx, tr("Проект не создан"), e),
+        }
+    }
+
+    /// «В редакторе» of the Reader: the section «Редактор» with the file open.
+    pub fn open_in_editor(&mut self, ctx: &egui::Context, to: onec_reader_ui::ToEditor) {
+        match self.editor.open_source(&to.root, &to.file, to.form) {
+            Ok(()) => self.cfg.section = Section::Editor,
+            Err(e) => self.toast_bad(ctx, tr("Файл не открылся"), e),
         }
     }
 
@@ -3277,5 +3329,53 @@ mod tests {
         onec_convert::api::convert("epf2xml", &epf, &back).unwrap();
         let x = std::fs::read_to_string(back.join("Tool1C/Forms/Форма/Ext/Form.xml")).unwrap();
         assert!(x.contains("<Table name=\"Расширения1\"") && x.contains("<DataPath>Расширения.Имя</DataPath>"));
+    }
+
+    /// ST-18: «В редакторе» of the Reader opens the file it chose: a module of a project of the workspace as from
+    /// the tree, sources elsewhere with their folder as the project, a form's module with the form shown, the XML of
+    /// an object without modules unchecked as BSL.
+    #[test]
+    fn reader_opens_sources_in_editor() {
+        let src = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/cfg83");
+        let dir = tempfile::tempdir().unwrap();
+        let ws = dir.path().join("ws");
+        std::fs::create_dir_all(&ws).unwrap();
+        let outside = dir.path().join("cfg83");
+        assert!(std::process::Command::new("cp").arg("-r").arg(&src).arg(&outside).status().unwrap().success());
+        let mut e = Editor::new(&ws.display().to_string());
+        // sources outside the workspace: their folder is the project of the tab
+        let form = outside.join("DataProcessors/ПримерыЭлементов/Forms/Форма/Ext/Form/Module.bsl");
+        e.open_source(&outside, &form, true).unwrap();
+        let d = e.tabs.get().unwrap();
+        assert!(d.path == form && d.project == outside && d.show_form && d.form.is_some(), "{}", d.title);
+        assert!(d.title.starts_with("ПримерыЭлементов · "), "{}", d.title);
+        // the module of the object, not its form: the text
+        let module = outside.join("DataProcessors/ПримерыЭлементов/Ext/ObjectModule.bsl");
+        e.open_source(&outside, &module, false).unwrap();
+        assert!(e.tabs.items.len() == 2 && !e.tabs.get().unwrap().show_form);
+        // the same file again: its tab
+        e.open_source(&outside, &form, true).unwrap();
+        assert_eq!((e.tabs.items.len(), e.tabs.active), (2, 0));
+        // an object without modules: its XML, not checked as a module
+        let xml = outside.join("CommonPictures/РазделНСИ.xml");
+        e.open_source(&outside, &xml, false).unwrap();
+        let ctx = egui::Context::default();
+        let d = e.tabs.get_mut().unwrap();
+        assert_eq!((d.path.clone(), d.title.as_str()), (xml.clone(), "РазделНСИ.xml"));
+        d.poll_check(&ctx);
+        assert!(d.check.is_none() && d.findings.is_empty());
+        // a project of the workspace: its branch open in the tree, the project chosen
+        let inside = ws.join("cfg83");
+        assert!(std::process::Command::new("cp").arg("-r").arg(&src).arg(&inside).status().unwrap().success());
+        let mut e = Editor::new(&ws.display().to_string());
+        let module = inside.join("Catalogs/Номенклатура/Ext/ObjectModule.bsl");
+        e.open_source(&inside, &module, false).unwrap();
+        let pi = e.projects.iter().position(|p| p.root == inside).expect("проект рабочей области");
+        assert_eq!(e.selected, Some(pi));
+        assert!(e.open.contains(&key(&inside, &["Catalogs", "Номенклатура"])));
+        assert_eq!(e.tabs.get().unwrap().project, inside);
+        // a missing file: an error, no tab
+        assert!(e.open_source(&inside, &inside.join("Catalogs/Нет/Ext/ObjectModule.bsl"), false).is_err());
+        assert_eq!(e.tabs.items.len(), 1);
     }
 }

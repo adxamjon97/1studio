@@ -397,6 +397,9 @@ impl eframe::App for Studio {
         if let Some(f) = self.reader.want_project.take() {
             self.import_project(&ctx, f);
         }
+        if let Some(to) = self.reader.to_editor.take() {
+            self.open_in_editor(&ctx, to);
+        }
         if std::mem::take(&mut self.reader.want_settings) {
             self.cfg.section = Section::Settings;
         }
