@@ -89,7 +89,7 @@ Oyna ham barça buyruqlarni bajaradi: `1studio <buyruq> …` = `1studio-cli <buy
 
 ## Holati
 
-Versiya 0.16. Har kuni haqiqiy 1C loyihalarida işlatiladi; konvertor natijasi bir neçta konfiguratsiyada ibcmd va
+Versiya 0.19.0. Har kuni haqiqiy 1C loyihalarida işlatiladi; konvertor natijasi bir neçta konfiguratsiyada ibcmd va
 1C:EDT bilan baytma-bayt soliştiriladi. 1C bazalariga aniq «Bazaga yuklaş» buyruğisiz heç narsa yozilmaydi;
 `ibases.v8i` faqat buyruq bilan özgaradi (`.bak` bilan); releases.1c.ru paroli tizimning parollar omborida saqlanadi.
 

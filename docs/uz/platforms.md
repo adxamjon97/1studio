@@ -16,6 +16,7 @@ Linux fayllari Debian 11 da (glibc 2.31) yiğiladi va glibc 2.30 va undan yangis
 | Flatpak (Flatpak örnatilgan istalgan distributiv) | `1studio-<v>-x86_64.flatpak` | — |
 | Windows 10/11 x64, ARM64 | `1studio-<v>-windows-<arch>.msi` (örnatuvçi: «Пуск» menyusi, PATH), `.exe` yoki `.zip` | `1studio-cli-<v>-windows-<arch>.exe` |
 | macOS 11+ Apple silicon, Intel | `1studio-<v>-macos-<arch>.dmg` yoki `.tar.gz` | `1Studio.app/Contents/MacOS/1studio-cli` |
+| Claude Desktop (SI agentlari uçun MCP server) | — | `1studio-mcp-<v>-<os>-<arch>.mcpb` (Claude Desktop da oçing: `1studio-cli mcp` ni örnatadi; `<os>` — linux, windows yoki macos) |
 
 Har bir relizda SBOM (CycloneDX) bor: `1studio-<v>.cdx.json`, `1studio-cli-<v>.cdx.json` — dastur içidagi barça
 kutubxonalar versiya va litsenziyalari bilan. Oyna buyruqlar qatorining hamma buyruqlarini ham bajaradi:

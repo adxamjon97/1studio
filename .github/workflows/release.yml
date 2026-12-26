@@ -41,6 +41,23 @@ jobs:
           # component references carry the build folder: written relative to the repository
           sed "s#$GITHUB_WORKSPACE#.#g" apps/1studio/onestudio.cdx.json > "dist/1studio-$V.cdx.json"
           sed "s#$GITHUB_WORKSPACE#.#g" apps/1studio-cli/onestudio-cli.cdx.json > "dist/1studio-cli-$V.cdx.json"
+      - name: MCP bundles (.mcpb for Claude Desktop) of every platform with the command line
+        env:
+          V: ${{ needs.version.outputs.version }}
+        run: |
+          # the tool list comes from the server itself (the static x86_64 build runs on this runner)
+          c="dist/1studio-cli-$V-linux-x86_64-musl"
+          chmod +x "$c"
+          python3 scripts/mcpb.py --tools-from "$c" > "$RUNNER_TEMP/tools.json"
+          mk() { python3 scripts/mcpb.py --version "$V" --tools "$RUNNER_TEMP/tools.json" --out dist --cli "$1" --os "$2" --arch "$3"; }
+          for a in x86_64 aarch64; do
+            mk "dist/1studio-cli-$V-linux-$a-musl" linux "$a"
+            mk "dist/1studio-cli-$V-windows-$a.exe" windows "$a"
+            mkdir -p "$RUNNER_TEMP/mac-$a"
+            tar -xzf "dist/1studio-$V-macos-$a.tar.gz" -C "$RUNNER_TEMP/mac-$a" "1studio-$V-macos-$a/1Studio.app/Contents/MacOS/1studio-cli"
+            mk "$RUNNER_TEMP/mac-$a/1studio-$V-macos-$a/1Studio.app/Contents/MacOS/1studio-cli" macos "$a"
+          done
+          ls -la dist/*.mcpb
       - name: SHA256SUMS and notes
         env:
           V: ${{ needs.version.outputs.version }}

@@ -16,6 +16,7 @@ Linux files are built on Debian 11 (glibc 2.31) and need glibc 2.30 or newer.
 | Flatpak (any distribution with Flatpak) | `1studio-<v>-x86_64.flatpak` | — |
 | Windows 10/11 x64, ARM64 | `1studio-<v>-windows-<arch>.msi` (installer: Start menu, PATH), `.exe` or `.zip` | `1studio-cli-<v>-windows-<arch>.exe` |
 | macOS 11+ Apple silicon, Intel | `1studio-<v>-macos-<arch>.dmg` or `.tar.gz` | `1Studio.app/Contents/MacOS/1studio-cli` |
+| Claude Desktop (MCP server for AI agents) | — | `1studio-mcp-<v>-<os>-<arch>.mcpb` (open it in Claude Desktop: it installs `1studio-cli mcp`; `<os>` is linux, windows or macos) |
 
 Every release also has an SBOM (CycloneDX): `1studio-<v>.cdx.json`, `1studio-cli-<v>.cdx.json` — every
 library inside the programs, with versions and licences.

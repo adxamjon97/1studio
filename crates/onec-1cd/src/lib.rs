@@ -8,6 +8,11 @@
 //! (records, values, blobs) → [`config`] (stored configuration, .cf), [`names`] (1C names of tables
 //! and fields), [`modules`] (code of the configuration; [`modcache`] keeps its list and methods), [`refs`] (references between records), [`check`] (integrity), [`export`] (CSV, Excel).
 
+/// The README example is compiled as a doctest.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+pub struct ReadmeDoctest;
+
 pub mod brace;
 pub mod bsl;
 pub mod format;

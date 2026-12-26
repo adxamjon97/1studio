@@ -167,6 +167,6 @@ pub fn direction(job: &onec_runner::Job) -> Result<String, String> {
 fn mcp() -> Result<(), String> {
     let runtime = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
     runtime
-        .block_on(onec_mcp::serve_stdio())
+        .block_on(onec_mcp::serve_stdio_as(env!("CARGO_PKG_VERSION")))
         .map_err(|e| e.to_string())
 }
