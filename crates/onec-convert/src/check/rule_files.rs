@@ -105,15 +105,18 @@ impl RuleForm {
             m.remove("type");
             m.remove("severity");
         }
-        let mut set = |k: &str, v: Value| {
-            m.insert(k.to_string(), v);
+        // optional fields that are empty are not added to a file that does not have them
+        let mut set = |k: &str, v: Value, empty: bool| {
+            if !empty || m.contains_key(k) {
+                m.insert(k.to_string(), v);
+            }
         };
-        set("key", json!(self.key));
-        set("name", json!(self.name));
-        set("description", json!(self.description));
-        set("level", json!(level));
-        set("message", json!(self.message));
-        set("modules", json!(self.modules));
+        set("key", json!(self.key), false);
+        set("name", json!(self.name), self.name.is_empty());
+        set("description", json!(self.description), self.description.is_empty());
+        set("level", json!(level), false);
+        set("message", json!(self.message), false);
+        set("modules", json!(self.modules), self.modules.is_empty());
         let (on, off) = match self.how {
             How::Query => ("query", "regex"),
             How::Regex => ("regex", "query"),

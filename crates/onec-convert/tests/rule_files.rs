@@ -142,6 +142,14 @@ fn writes_only_into_rules_folder_and_never_over_another_file() {
 }
 
 #[test]
+fn empty_optional_fields_are_not_added() {
+    let base = rules::parse_json(r#"{"key": "K", "message": "m", "regex": "x"}"#).unwrap();
+    let v = RuleForm::from_value(&base).to_value(&base);
+    assert!(v.get("description").is_none() && v.get("modules").is_none() && v.get("name").is_none());
+    assert_eq!(v["regex"], "x");
+}
+
+#[test]
 fn rules_folder_of_a_project() {
     let root = tmp("dir");
     let (d, exists) = rules::rules_dir(&root);
