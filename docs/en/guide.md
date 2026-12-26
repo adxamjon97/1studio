@@ -51,6 +51,7 @@ Viewing 1C without 1C, read-only: file infobases .1CD, and also .cf, .cfe, .epf,
 ## What can be opened
 - «Open file…» — .1CD, .cf, .cfe, .epf, .erf. Containers are first unpacked to XML (into the user's cache); the file itself is not changed.
 - «Open folder…» — an XML dump or an EDT project. Sources have no tables: the code opens right away.
+- A .dt dump, an event log and a .mxl spreadsheet open in the «Files» section: «Base reader» hands them over there.
 ## Configuration code
 - A tree as in the Designer: every object, roles, subsystems, common attributes and scheduled jobs included; each class has its own mark.
 - Subsystem filter: the list above the tree, or a click on a subsystem in the tree. What the subsystem and those under it hold is shown.
@@ -60,6 +61,24 @@ Viewing 1C without 1C, read-only: file infobases .1CD, and also .cf, .cfe, .epf,
 - The MCP server for AI agents (`1studio-cli mcp`, tool `check_code`) uses the same check; BSL LS (Java) only when asked with `bsl_ls: true`, its findings merged in.
 - After «Magic», «Align» and fixes the check runs again, and line numbers of the remarks are updated.
 - Modules with `//@strict-types` get their descriptions checked: types of parameters and of the returned value.
+
+# files | Files
+1C files without the platform, read-only: an infobase dump .dt, the event log (.lgd, the old .lgf/.lgp, the 1Cv8Log folder) and a spreadsheet document .mxl. The file is not changed, 1C is not needed.
+## How to open
+- «Open file…» (Ctrl+O), «Log folder…» or drop a file on the window. The kind of a file is told by its content (the dump signature, MOXCEL, 1CV8LOG), not by its extension.
+- Every open file has its own tab; the «Recent» tab goes back to the list. The same file is not opened twice: its tab is shown.
+- Recent files are kept in the settings: name, kind, size, when opened, folder. Filter by name or path; right click — «Remove from the list», «Show in folder».
+## States
+- A large file is read in the background: its recent row shows a bar and «Cancel», the window does not wait.
+- A file that did not open is named in a notification with the reason and what to do; in the recent list it is marked «did not open».
+- If some tables of a dump do not match their field description, a note appears on the left: how many tables, «Show» lists only them; the rest is shown as usual.
+## Dump .dt
+- At the top: name, compatibility mode, size, number of tables and records; «Configuration in «Base reader»» opens the dump's configuration as sources, «Save .cf» writes it to a file.
+- Left: tables by 1C kind (catalogs, documents, registers, service tables), groups fold; «Empty tables» shows tables without rows too.
+- Middle: rows, 200 per page, a filter by any field of the page, «CSV» saves the rows shown. Right: the card of the chosen row — every field, references by the record's name.
+## Event log and spreadsheet
+- Event log: filters by dates, user, event, text and level, summary, frequent errors, users, events, CSV.
+- Spreadsheet document: cells, merges, fonts and borders as in 1C, parameters in brackets, named areas at the side.
 
 # editor | Editor
 A workspace as in 1C:EDT: a folder of projects that are edited as sources and built into .cf, .cfe, .epf and .erf by our converter — no 1C platform, ibcmd or Java.

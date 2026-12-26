@@ -47,6 +47,7 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 ## Nimani oçiş mumkin
 - «Faylni oçiş…» — .1CD, .cf, .cfe, .epf, .erf. Konteynerlar avval XML ga oçiladi (foydalanuvçi keşiga), asl fayl özgarmaydi.
 - «Jildni oçiş…» — XML eksport yoki EDT loyihasi. Manba kodida jadvallar yöq: darhol kod oçiladi.
+- .dt nusxasi, qayd jurnali va .mxl jadval hujjati «Fayllar» bölimida oçiladi: «Baza öqiş» ularni öşa yerga uzatadi.
 ## Konfiguratsiya kodi
 - Daraxt konfiguratordagi kabi: barça obyektlar, jumladan rollar, quyi tizimlar, umumiy rekvizitlar, reglament vazifalari; har bir sinfning öz belgisi bor.
 - Quyi tizim böyiça saralaş: daraxt ustidagi röyxat yoki daraxtdagi quyi tizimni bosiş. Quyi tizimga va uning ostidagilarga kirganlar körsatiladi.
@@ -55,6 +56,24 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 - Kod öz qoidalarimiz bilan tekşiriladi (bsl-check, edtconv check dagi qoidalar), Java va taşqi BSL LS siz.
 - «Magic», «Tekislaş» va tuzatişlardan keyin tekşiruv qayta işlaydi, izohlarning satr raqamlari yangilanadi.
 - `//@strict-types` li modullarda tavsiflar tekşiriladi: parametrlar va qaytariladigan qiymat turi.
+
+# files | Fayllar
+1C fayllari platformasiz va faqat öqiş uçun: axborot bazasi nusxasi .dt, qayd jurnali (.lgd, eski .lgf/.lgp, 1Cv8Log jildi) va jadval hujjati .mxl. Fayl özgarmaydi, 1C kerak emas.
+## Qanday oçiladi
+- «Faylni oçiş…» (Ctrl+O), «Jurnal jildi…» yoki faylni oynaga tortib keliş. Fayl turi kengaytmasidan emas, mazmunidan aniqlanadi (nusxa imzosi, MOXCEL, 1CV8LOG).
+- Har bir oçilgan fayl — öz varaği; «Yaqinda oçilganlar» varaği röyxatga qaytaradi. Bir fayl ikki marta oçilmaydi, uning varaği körsatiladi.
+- Yaqinda oçilgan fayllar sozlamalarda saqlanadi: nom, tur, hajm, qaçon oçilgan, jild. Nom yoki yöl böyiça saralaş; öng tugma — «Röyxatdan olib taşlaş», «Jildda körsatiş».
+## Holatlar
+- Katta fayl fonda öqiladi: röyxat qatorida çiziq va «Bekor qiliş», oyna kutmaydi.
+- Oçilmagan fayl bildirişnomada sababi va nima qiliş kerakligi bilan aytiladi; röyxatda «oçilmadi» deb belgilanadi.
+- Nusxaning ayrim jadvallari maydonlar tavsifiga mos kelmasa, çapda belgi çiqadi: neçta jadval, «Körsatiş» — faqat ular; qolgani odatdagidek körsatiladi.
+## Nusxa .dt
+- Yuqorida — nom, moslik rejimi, hajm, jadval va yozuvlar soni; «Konfiguratsiya «Baza öqiş»da» nusxa konfiguratsiyasini manba sifatida oçadi, «.cf saqlaş» — faylga.
+- Çapda — 1C turlari böyiça jadvallar (maʼlumotnomalar, hujjatlar, registrlar, xizmat jadvallari), guruhlar yiğiladi; «Böş jadvallar» qatorsiz jadvallarni ham körsatadi.
+- Örtada — sahifada 200 tadan qator, sahifaning istalgan maydoni böyiça saralaş, «CSV» körsatilgan qatorlarni saqlaydi. Öngda — tanlangan qator kartoçkasi: barça maydonlar, havolalar yozuv nomi bilan.
+## Jurnal va jadval hujjati
+- Qayd jurnali: sana, foydalanuvçi, hodisa, matn va muhimlik böyiça saralaş, xulosa, tez-tez xatolar, foydalanuvçilar, hodisalar, CSV.
+- Jadval hujjati: kataklar, birlaşmalar, şriftlar va çegaralar 1C dagidek, parametrlar qavsda, nomlangan sohalar yonda.
 
 # editor | Muharrir
 1C:EDT kabi işçi maydon: loyihalar papkasi, ular manba sifatida tahrirlanadi va bizning konverter bilan .cf, .cfe, .epf va .erf ga yiğiladi — 1C platformasi, ibcmd va Java kerak emas.

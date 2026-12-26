@@ -102,6 +102,7 @@ impl Studio {
                     Some(Section::Reader) => icons::BOOK_OPEN,
                     Some(Section::Check) => icons::SHIELD_CHECK,
                     Some(Section::Settings) => icons::SETTINGS_2,
+                    Some(Section::Files) => Section::Files.glyph(),
                     _ => icons::INFO,
                 };
                 let row = Row { glyph, title: &t.title, sub: "", right: "", right_color: None, selected: t.id == self.guide.topic, dim: false, indent: 0.0 };

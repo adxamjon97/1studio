@@ -20,7 +20,7 @@ fn ib(name: &str, folder: &str, file: &str) -> Infobase {
 #[test]
 fn sections_in_menu_order_with_ids() {
     let labels: Vec<_> = Section::ALL.iter().map(|s| s.label()).collect();
-    assert_eq!(labels, ["Базы", "Загрузка", "Конвертация", "Чтение базы", "Редактор", "Проверка кода", "Руководство", "Настройки"]);
+    assert_eq!(labels, ["Базы", "Загрузка", "Конвертация", "Чтение базы", "Файлы", "Редактор", "Проверка кода", "Руководство", "Настройки"]);
     for s in Section::ALL {
         assert_eq!(Section::by_id(s.id()), Some(s));
     }
@@ -848,4 +848,91 @@ fn bundled_libs_setting() {
 fn no_opengl_is_recognized() {
     assert!(onestudio::app::no_opengl("egui_glow: OpenGL: egui_glow requires opengl 2.0+. "));
     assert!(!onestudio::app::no_opengl("Не удалось прочитать настройки"));
+}
+
+/// «Файлы» (ST-39): the recent list is kept in the settings, newest first, once per file, at most 20.
+#[test]
+fn recent_files_persist_and_dedup() {
+    use onestudio::config::{RECENT_MAX, mark_recent, push_recent};
+    let d = tempfile::tempdir().unwrap();
+    let mut c = Config::default();
+    push_recent(&mut c.recent_files, std::path::Path::new("/demo/a.dt"), "dt", 10);
+    push_recent(&mut c.recent_files, std::path::Path::new("/demo/1Cv8Log"), "log", 20);
+    push_recent(&mut c.recent_files, std::path::Path::new("/demo/a.dt"), "dt", 30);
+    let paths: Vec<_> = c.recent_files.iter().map(|r| (r.path.as_str(), r.opened)).collect();
+    assert_eq!(paths, [("/demo/a.dt", 30), ("/demo/1Cv8Log", 20)]);
+    // the same folder with a trailing separator is the same file
+    push_recent(&mut c.recent_files, std::path::Path::new("/demo/1Cv8Log/"), "log", 40);
+    assert_eq!(c.recent_files.len(), 2);
+    mark_recent(&mut c.recent_files, std::path::Path::new("/demo/a.dt"), true);
+    assert!(c.recent_files.iter().any(|r| r.path == "/demo/a.dt" && r.failed));
+    c.save_to(d.path()).unwrap();
+    assert_eq!(Config::load_from(d.path()).recent_files, c.recent_files);
+    for i in 0..30 {
+        push_recent(&mut c.recent_files, std::path::Path::new(&format!("/demo/{i}.mxl")), "mxl", 100 + i);
+    }
+    assert_eq!(c.recent_files.len(), RECENT_MAX);
+    assert_eq!(c.recent_files[0].path, "/demo/29.mxl");
+    // a settings file of an older version has no list: empty
+    std::fs::write(d.path().join("settings.json"), r#"{"section":"files"}"#).unwrap();
+    let old = Config::load_from(d.path());
+    assert_eq!(old.section, Section::Files);
+    assert!(old.recent_files.is_empty());
+}
+
+/// «Файлы»: a tab per file, the same file twice is one tab, closing shows the neighbour; other files are refused.
+#[test]
+fn file_tabs_open_and_close() {
+    use onestudio::sec_files::Files;
+    let d = tempfile::tempdir().unwrap();
+    let w = |n: &str, b: &[u8]| {
+        let p = d.path().join(n);
+        std::fs::write(&p, b).unwrap();
+        p
+    };
+    let a = w("a.dt", b"1CIBDmpF\x01");
+    let b = w("b.mxl", b"MOXCEL\0");
+    let c = w("c.dt", b"broken");
+    let other = w("base.1CD", b"1CDBMSV8");
+    let ctx = eframe::egui::Context::default();
+    let mut f = Files::default();
+    for p in [&a, &b, &c] {
+        f.open(&ctx, p.clone()).unwrap();
+    }
+    assert_eq!(f.tabs.len(), 3);
+    assert_eq!(f.active, Some(2));
+    f.open(&ctx, a.clone()).unwrap();
+    assert_eq!((f.tabs.len(), f.active), (3, Some(0)), "the open file's tab is shown again");
+    assert!(f.open(&ctx, other).is_err());
+    f.active = Some(1);
+    f.close(1);
+    assert_eq!(f.active, Some(0));
+    assert_eq!(f.tabs.iter().map(|t| t.name()).collect::<Vec<_>>(), ["a.dt", "c.dt"]);
+    f.close(0);
+    assert_eq!(f.active, Some(0));
+    f.close(0);
+    assert_eq!(f.active, None);
+    assert!(f.tabs.is_empty());
+    // a file that fails to read loses its tab and is reported
+    f.open(&ctx, c.clone()).unwrap();
+    let mut events = Vec::new();
+    for _ in 0..200 {
+        events.extend(f.poll(&ctx));
+        if !events.is_empty() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(matches!(&events[..], [onestudio::sec_files::Event::Failed(p, _)] if *p == c), "{events:?}");
+    assert!(f.tabs.is_empty() && f.active.is_none());
+}
+
+#[test]
+fn files_section_args() {
+    let a = Args::parse(&["--section".into(), "files".into()]).unwrap();
+    assert_eq!(a.section, Some(Section::Files));
+    let a = Args::parse(&["--open-file".into(), "/demo/a.dt".into(), "--open-file".into(), "/demo/b.mxl".into()]).unwrap();
+    assert_eq!(a.open_files, [PathBuf::from("/demo/a.dt"), PathBuf::from("/demo/b.mxl")]);
+    assert_eq!(a.section, Some(Section::Files));
+    assert!(Args::parse(&["--open-file".into()]).is_err());
 }
