@@ -1,5 +1,19 @@
 # CHANGELOG — 1Studio
 
+## Next
+
+- **Reader for sources** (ST-18): on an XML dump or an EDT project the Reader shows the object (properties in one list
+  by sections, attributes with types, tabular sections, forms and modules; standard attributes behind «показать») and
+  the form (a sketch with the element tree on the right and the chosen element's properties and handlers). Read in the
+  background, cached per object; an unreadable or cut-short file is shown as such.
+- **Own check rules** (ST-15): «Проверка кода» gets a «Отчёт | Правила» switch. Own JSON rules of the project
+  (`.edtconv/rules`) are listed with their example results, edited as a form or JSON, checked on their examples and
+  saved only on «Сохранить»; a broken file shows its line. Full BSL LS check is a checkbox per run.
+- **Section «Файлы»** (ST-39): .dt dumps, event logs and .mxl open here in tabs, with a recent files list; the .dt
+  record card is a column on the right; kind by content. The Reader hands these files over; `read dt|log|mxl` unchanged.
+- The MCP server introduces itself as `1studio` with the program version; the release also has `.mcpb` bundles for
+  Claude Desktop per platform; `onec-1cd` has the metadata to be published on crates.io.
+
 ## 0.19.0 — 26.12.2026
 
 - **Release tree in «Загрузки» draws only the rows in sight**: the open tree is one list of rows kept until the catalog,
