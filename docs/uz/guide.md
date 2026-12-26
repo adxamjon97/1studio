@@ -79,7 +79,9 @@ releases.1c.ru dagi relizlar: platforma, 1C:EDT, konfiguratsiyalar. Katalog keş
 ## Nusxa .dt
 - Yuqorida — nom, moslik rejimi, hajm, jadval va yozuvlar soni; «Konfiguratsiya «Baza öqiş»da» nusxa konfiguratsiyasini manba sifatida oçadi, «.cf saqlaş» — faylga.
 - Çapda — 1C turlari böyiça jadvallar (maʼlumotnomalar, hujjatlar, registrlar, xizmat jadvallari), guruhlar yiğiladi; «Böş jadvallar» qatorsiz jadvallarni ham körsatadi.
-- Örtada — sahifada 200 tadan qator, sahifaning istalgan maydoni böyiça saralaş, «CSV» körsatilgan qatorlarni saqlaydi. Öngda — tanlangan qator kartoçkasi: barça maydonlar, havolalar yozuv nomi bilan.
+- Örtada — sahifada 200 tadan qator, sahifaning istalgan maydoni böyiça saralaş, «CSV» körsatilgan qator va ustunlarni saqlaydi. «Ustunlar» jadval maydonlarini yaşiradi va qaytaradi («Hammasi» — barçasini körsatiş); tanlov har bir jadval uçun oyna yopilgunça esda qoladi.
+- Öngda — tanlangan qator kartoçkasi: barça maydonlar, havolalar yozuv nomi bilan. Havola bosilsa, uning yozuvi (jadval va qator) şu varaqda oçiladi, «orqaga» strelkasi avvalgi yozuvga qaytaradi.
+- Maydonlar ostida — yozuvning jadval qismlari va ularning qatorlari (50 tagaça, qolgani sanaladi). Jadvalning barça jadval qismlari qatorlari uning yozuvi birinçi oçilganda fonda bir marta öqiladi, şu vaqtda kutiş belgisi; keyin bu jadval yozuvlari ularni darhol körsatadi.
 ## Jurnal va jadval hujjati
 - Qayd jurnali: sana, foydalanuvçi, hodisa, matn va muhimlik böyiça saralaş, xulosa, tez-tez xatolar, foydalanuvçilar, hodisalar, CSV.
 - Jadval hujjati: kataklar, birlaşmalar, şriftlar va çegaralar 1C dagidek, parametrlar qavsda, nomlangan sohalar yonda.

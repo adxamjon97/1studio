@@ -79,7 +79,9 @@ Viewing 1C without 1C, read-only: file infobases .1CD, and also .cf, .cfe, .epf,
 ## Dump .dt
 - At the top: name, compatibility mode, size, number of tables and records; «Configuration in «Base reader»» opens the dump's configuration as sources, «Save .cf» writes it to a file.
 - Left: tables by 1C kind (catalogs, documents, registers, service tables), groups fold; «Empty tables» shows tables without rows too.
-- Middle: rows, 200 per page, a filter by any field of the page, «CSV» saves the rows shown. Right: the card of the chosen row — every field, references by the record's name.
+- Middle: rows, 200 per page, a filter by any field of the page, «CSV» saves the rows and columns shown. «Columns» hides and brings back fields of the table («All» shows them all); the choice is kept for each table until the window closes.
+- Right: the card of the chosen row — every field, references by the record's name. A click on a reference opens its record (table and row) in the same tab; the back arrow returns to the record before.
+- Below the fields: the tabular sections of the record with their rows (up to 50, the rest counted). The rows of all tabular sections of a table are read once in the background when a record of it is first opened, with a spinner meanwhile; after that records of this table show them at once.
 ## Event log and spreadsheet
 - Event log: filters by dates, user, event, text and level, summary, frequent errors, users, events, CSV.
 - Spreadsheet document: cells, merges, fonts and borders as in 1C, parameters in brackets, named areas at the side.

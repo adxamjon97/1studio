@@ -1077,7 +1077,20 @@ CSV не сохранён	CSV was not saved	CSV saqlanmadi
 Показать	Show	Körsatiş
 Показать все	Show all	Hammasini körsatiş
 Служебные таблицы	Service tables	Xizmat jadvallari
-Ссылки показаны именем записи, на которую указывают.	References are shown by the name of the record they point to.	Havolalar ular körsatgan yozuv nomi bilan körsatilgan.
+Ссылки показаны именем записи; щелчок — открыть её карточку.	References are shown by the name of their record; a click opens its card.	Havolalar yozuv nomi bilan körsatilgan; bosilsa — uning kartoçkasi oçiladi.
+Назад к записи, откуда пришли	Back to the record you came from	Kelgan yozuvga qaytiş
+Открывается запись…	Opening the record…	Yozuv oçilmoqda…
+Читаются табличные части…	Reading the tabular sections…	Jadval qismlari öqilmoqda…
+Табличные части не прочитаны: {}	Tabular sections were not read: {}	Jadval qismlari öqilmadi: {}
+Табличная часть «{}» · {}	Tabular section «{}» · {}	Jadval qismi «{}» · {}
+нет строк	no rows	qatorlar yöq
+и ещё {}	and {} more	yana {}
+табличные части	tabular sections	jadval qismlari
+Колонки	Columns	Ustunlar
+Колонки {}/{}	Columns {}/{}	Ustunlar {}/{}
+Какие поля показывать в таблице	Which fields the table shows	Jadvalda qaysi maydonlar körsatilsin
+Все	All	Hammasi
+Поле {}	Field {}	Maydon {}
 Строка {}	Row {}	{}-qator
 Строки сохранены в CSV	Rows saved to CSV	Qatorlar CSV ga saqlandi
 Строки этой страницы в CSV (с учётом отбора)	Rows of this page to CSV (filter applied)	Bu sahifa qatorlari CSV ga (saralaş bilan)
