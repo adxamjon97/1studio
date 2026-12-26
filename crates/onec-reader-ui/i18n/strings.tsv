@@ -1443,3 +1443,7 @@ XML не читается	XML does not read	XML öqilmaydi
 Выберите элемент в дереве или на эскизе, чтобы увидеть его свойства.	Choose an element in the tree or on the sketch to see its properties.	Xossalarini köriş uçun daraxtda yoki eskizda elementni tanlang.
 Свойства элемента не заданы.	The element has no properties set.	Element xossalari berilmagan.
 файл обрывается: XML не закончен	the file is cut short: the XML is not complete	fayl uzilgan: XML oxiriga yetmagan
+# studio (ST-18): «В редакторе» of the Reader on sources
+В редакторе	In the editor	Muharrirda
+Открыть {} в разделе «Редактор», чтобы править	Open {} in the «Editor» section to change it	{} faylini özgartiriş uçun «Muharrir» bölimida oçiş
+Открыть {} программой системы	Open {} with the program of the system	{} faylini tizim dasturida oçiş

@@ -12,7 +12,8 @@ use crate::{icons, App};
 use eframe::egui::{self, pos2, vec2, Rect, RichText, Sense, Stroke, StrokeKind};
 use onec_1cd::bsl::{Block, BlockKind};
 use onec_1cd::forms::{Element, Kind};
-use std::path::Path;
+use onec_1cd::modules::Module;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 const ROW_H: f32 = 28.0;
@@ -37,6 +38,47 @@ fn day(t: std::time::SystemTime) -> Option<String> {
     let m = if mp < 10 { mp + 3 } else { mp - 9 };
     let y = yoe + era * 400 + i64::from(m <= 2);
     Some(format!("{d:02}.{m:02}.{y}"))
+}
+
+/// studio (ST-18): what «В редакторе» asks 1Studio to open: the folder of the sources, the file, and whether the
+/// form is shown first (a module of a form).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ToEditor {
+    pub root: PathBuf,
+    pub file: PathBuf,
+    pub form: bool,
+}
+
+/// What «В редакторе» opens for an object: its object module, else its manager module, else another module of its
+/// own that is not a form's, else its description (`xml`: the .xml of the dump or the .mdo of EDT).
+pub fn object_target(xml: &Path, mods: &[Module], own: &[usize]) -> PathBuf {
+    let own = || own.iter().filter_map(|&i| mods.get(i));
+    let kind = |k: &str| own().find(|m| m.kind == k);
+    kind("Модуль объекта")
+        .or_else(|| kind("Модуль менеджера"))
+        .or_else(|| own().find(|m| !is_form(m)))
+        .map_or_else(|| xml.to_path_buf(), |m| PathBuf::from(&m.file))
+}
+
+/// What «В редакторе» opens for a module: its file; the module of a form opens with the form shown.
+pub fn module_target(m: &Module) -> (PathBuf, bool) {
+    (PathBuf::from(&m.file), is_form(m))
+}
+
+fn is_form(m: &Module) -> bool {
+    m.kind.starts_with("Форма ") || m.kind == "Модуль формы"
+}
+
+/// Opens a file with the program the system has for it (the Reader alone has no editor of its own).
+fn open_with_system(path: &Path) {
+    let opener = if cfg!(windows) {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    let _ = std::process::Command::new(opener).arg(path).spawn();
 }
 
 /// The path of `file` under the sources, with forward slashes.
@@ -105,6 +147,31 @@ pub fn dashed(p: &egui::Painter, r: Rect, color: egui::Color32) {
 }
 
 impl App {
+    /// «В редакторе»: inside 1Studio the file goes to its «Редактор» ([`App::to_editor`]) and the answer is true;
+    /// the Reader alone answers false.
+    pub fn hand_to_editor(&mut self, root: PathBuf, file: PathBuf, form: bool) -> bool {
+        if !self.embedded {
+            return false;
+        }
+        self.to_editor = Some(ToEditor { root, file, form });
+        true
+    }
+
+    /// The button «В редакторе» of a head (laid out right to left): the file goes to «Редактор» of 1Studio, or
+    /// the Reader alone opens it with the system.
+    pub fn editor_button(&mut self, ui: &mut egui::Ui, file: PathBuf, form: bool) {
+        let Some(db) = self.db.clone() else { return };
+        let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let tip = if self.embedded {
+            trf("Открыть {} в разделе «Редактор», чтобы править", &[&name])
+        } else {
+            trf("Открыть {} программой системы", &[&name])
+        };
+        if kit::btn(tr("В редакторе")).icon(icons::BRACES).small().tip(&tip).show(ui).clicked() && !self.hand_to_editor(db.path.clone(), file.clone(), form) {
+            open_with_system(&file);
+        }
+    }
+
     /// studio: the page of an object of the sources; false when it has no file of its own (then what is known
     /// of it by name is shown).
     pub fn source_object_page(&mut self, ui: &mut egui::Ui, class: &str, object: &str, own: &[usize]) -> bool {
@@ -144,13 +211,16 @@ impl App {
         let o = match self.code.src_obj.as_ref().filter(|(k, _)| *k == key).map(|(_, r)| r.clone()) {
             Some(Ok(o)) => o,
             Some(Err(e)) => {
-                self.object_head(ui, &l, icon, tint, &format!("{class}.{object}"), "");
+                // the XML that is not read can still be put right in «Редактор»
+                let mods = self.code.modules.clone().unwrap_or_default();
+                let edit = srcmeta::object_file(&db.path, class, object).map(|x| object_target(&x, &mods, own));
+                self.object_head(ui, &l, icon, tint, &format!("{class}.{object}"), "", edit);
                 ui.add_space(S4);
                 note(ui, &l, icons::CIRCLE_ALERT, l.bad, tr("XML не читается"), &trf("{}. Модули объекта по-прежнему открываются в дереве слева.", &[&e]));
                 return true;
             }
             None => {
-                self.object_head(ui, &l, icon, tint, &format!("{class}.{object}"), "");
+                self.object_head(ui, &l, icon, tint, &format!("{class}.{object}"), "", None);
                 ui.add_space(S4);
                 ui.horizontal(|ui| {
                     ui.spinner();
@@ -167,9 +237,9 @@ impl App {
         if let Some(d) = std::fs::metadata(&o.file).ok().and_then(|m| m.modified().ok()).and_then(day) {
             sub = trf("{} · изменён {}", &[&sub, &d]);
         }
-        self.object_head(ui, &l, icon, tint, &title, &sub);
-        ui.add_space(S3);
         let mods = self.code.modules.clone().unwrap_or_default();
+        self.object_head(ui, &l, icon, tint, &title, &sub, Some(object_target(&o.file, &mods, own)));
+        ui.add_space(S3);
         let mut open: Option<(usize, FormMode)> = None;
         let mut toggles: (bool, bool) = (false, false);
         let mut ts_toggle: Option<String> = None;
@@ -248,7 +318,9 @@ impl App {
     }
 
     /// The head of an object: the mark of its class, its name, the file it comes from.
-    fn object_head(&self, ui: &mut egui::Ui, l: &Look, icon: char, tint: egui::Color32, title: &str, sub: &str) {
+    /// `edit`: the file «В редакторе» opens, at the right.
+    #[allow(clippy::too_many_arguments)]
+    fn object_head(&mut self, ui: &mut egui::Ui, l: &Look, icon: char, tint: egui::Color32, title: &str, sub: &str, edit: Option<PathBuf>) {
         ui.horizontal(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::hover());
             ui.painter().rect_filled(r, 9.0, alpha(tint, 0.16));
@@ -261,6 +333,9 @@ impl App {
                     ui.label(RichText::new(sub).font(kit::sans(theme::T_META)).color(l.text3));
                 }
             });
+            if let Some(file) = edit {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| self.editor_button(ui, file, false));
+            }
         });
     }
 
@@ -635,4 +710,56 @@ impl App {
 #[allow(non_snake_case)]
 fn S6() -> f32 {
     theme::S6
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn cfg83() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../testdata/cfg83")
+    }
+
+    /// The file «В редакторе» opens, by what the object has: the object module first, then the manager module,
+    /// then another module of its own; a form's module never stands for the object; no module — its XML.
+    #[test]
+    fn editor_target_per_object_kind() {
+        let dir = cfg83();
+        let mods = onec_1cd::sources::modules(&dir).unwrap();
+        let target = |class: &str, object: &str| {
+            let own: Vec<usize> = (0..mods.len()).filter(|&i| mods[i].class == class && mods[i].object == object).collect();
+            let xml = srcmeta::object_file(&dir, class, object).expect(object);
+            rel(&dir, &object_target(&xml, &mods, &own))
+        };
+        // both modules: the object's
+        assert_eq!(target("Обработки", "ПримерыЭлементов"), "DataProcessors/ПримерыЭлементов/Ext/ObjectModule.bsl");
+        assert_eq!(target("Справочники", "Номенклатура"), "Catalogs/Номенклатура/Ext/ObjectModule.bsl");
+        // a register: the module of its record set
+        assert_eq!(target("РегистрыНакопления", "Продажи"), "AccumulationRegisters/Продажи/Ext/RecordSetModule.bsl");
+        // no module: the description of the object
+        assert_eq!(target("ОбщиеКартинки", "РазделНСИ"), "CommonPictures/РазделНСИ.xml");
+
+        let m = |class: &str, object: &str, kind: &str| Module { class: class.into(), object: object.into(), kind: kind.into(), file: format!("/s/{object}/{kind}.bsl"), entry: String::new(), owner: String::new() };
+        let mods = vec![m("Справочники", "Т", "Форма ФормаЭлемента"), m("Справочники", "Т", "Модуль менеджера"), m("ОбщиеФормы", "Звонок", "Модуль формы")];
+        // only forms: the XML; the manager module before the XML
+        assert_eq!(object_target(Path::new("/s/Т.xml"), &mods, &[0]), PathBuf::from("/s/Т.xml"));
+        assert_eq!(object_target(Path::new("/s/Т.xml"), &mods, &[0, 1]), PathBuf::from("/s/Т/Модуль менеджера.bsl"));
+        // a module of a form (of an object or a common one) opens with the form shown
+        assert!(module_target(&mods[0]).1 && module_target(&mods[2]).1 && !module_target(&mods[1]).1);
+        assert_eq!(module_target(&mods[1]).0, PathBuf::from("/s/Т/Модуль менеджера.bsl"));
+    }
+
+    /// «В редакторе» hands the file to 1Studio; the Reader alone keeps it (and opens it with the system).
+    #[test]
+    fn editor_button_hands_over_in_studio_only() {
+        let (root, file) = (cfg83(), cfg83().join("Catalogs/Номенклатура/Ext/ObjectModule.bsl"));
+        let mut app = App::new(Default::default(), Default::default());
+        assert!(!app.hand_to_editor(root.clone(), file.clone(), false));
+        assert!(app.to_editor.is_none());
+        app.embedded = true;
+        assert!(app.hand_to_editor(root.clone(), file.clone(), true));
+        assert_eq!(app.to_editor.take(), Some(ToEditor { root, file, form: true }));
+        // the hand-over of files to «Файлы» is another one
+        assert!(app.handoff.is_none());
+    }
 }
