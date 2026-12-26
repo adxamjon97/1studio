@@ -76,3 +76,32 @@ fn edtconv_alias_is_the_converter() {
     let o = Command::new(edtconv).arg("--help").output().unwrap();
     assert!(String::from_utf8_lossy(&o.stdout).contains("xml2epf"));
 }
+
+/// `1studio-cli mcp` introduces itself to MCP clients as "1studio" with the program's version.
+#[test]
+fn mcp_server_info_is_1studio_with_the_cli_version() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::process::Stdio;
+    let work = tempfile::tempdir().unwrap();
+    let mut p = Command::new(env!("CARGO_BIN_EXE_1studio-cli"))
+        .arg("mcp")
+        .env("ONEC_WORK", work.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut stdin = p.stdin.take().unwrap();
+    writeln!(
+        stdin,
+        r#"{{"jsonrpc":"2.0","id":1,"method":"initialize","params":{{"protocolVersion":"2025-06-18","capabilities":{{}},"clientInfo":{{"name":"test","version":"0"}}}}}}"#
+    )
+    .unwrap();
+    let mut line = String::new();
+    BufReader::new(p.stdout.take().unwrap()).read_line(&mut line).unwrap();
+    drop(stdin);
+    let _ = p.wait();
+    let init: serde_json::Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(init["result"]["serverInfo"]["name"], "1studio", "{line}");
+    assert_eq!(init["result"]["serverInfo"]["version"], env!("CARGO_PKG_VERSION"), "{line}");
+}

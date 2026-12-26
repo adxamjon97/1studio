@@ -89,6 +89,8 @@ async fn tools_list_over_the_protocol_has_every_tool() {
     .unwrap();
     let init: Value = serde_json::from_str(&lines.next_line().await.unwrap().unwrap()).unwrap();
     assert_eq!(init["id"], 1);
+    assert_eq!(init["result"]["serverInfo"]["name"], "1studio");
+    assert_eq!(init["result"]["serverInfo"]["version"], env!("CARGO_PKG_VERSION"));
     for v in [
         json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
         json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"}),

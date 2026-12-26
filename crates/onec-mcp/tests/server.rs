@@ -249,3 +249,15 @@ async fn check_code_merges_bsl_ls_on_request() {
             .any(|i| i["engine"] == "bsl-ls" && i["code"] == "DeprecatedMethodCall")
     );
 }
+
+/// Clients see the server as "1studio" with the version of the program that runs it.
+#[test]
+fn server_info_is_1studio_with_the_program_version() {
+    use rmcp::ServerHandler;
+    let work = tempfile::tempdir().unwrap();
+    let info = OnecMcp::new(work.path().to_path_buf()).get_info().server_info;
+    assert_eq!((info.name.as_str(), info.version.as_str()), (SERVER_NAME, env!("CARGO_PKG_VERSION")));
+    assert_eq!(SERVER_NAME, "1studio");
+    let info = OnecMcp::new(work.path().to_path_buf()).with_version("9.8.7").get_info().server_info;
+    assert_eq!((info.name.as_str(), info.version.as_str()), ("1studio", "9.8.7"));
+}

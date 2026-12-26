@@ -43,8 +43,13 @@ pub struct OnecMcp {
     launcher: Launcher,
     /// The loader's data folder for the releases tools; None: its default (`onec_releases::Store::open_default`).
     releases_home: Option<PathBuf>,
+    /// The version given in the server info: the version of the program that runs the server.
+    version: &'static str,
     tool_router: ToolRouter<Self>,
 }
+
+/// The server name given to MCP clients.
+pub const SERVER_NAME: &str = "1studio";
 
 fn json<T: Serialize>(r: anyhow::Result<T>) -> Result<String, String> {
     r.and_then(|v| Ok(serde_json::to_string(&v)?))
@@ -358,6 +363,7 @@ impl OnecMcp {
             root,
             launcher,
             releases_home: None,
+            version: env!("CARGO_PKG_VERSION"),
             tool_router: Self::tool_router()
                 + Self::check_router()
                 + Self::convert_router()
@@ -369,6 +375,12 @@ impl OnecMcp {
     /// Releases tools read this loader data folder instead of the default one.
     pub fn with_releases_home(mut self, dir: PathBuf) -> Self {
         self.releases_home = Some(dir);
+        self
+    }
+
+    /// The server info gives this version (the program's, e.g. 1studio-cli's) instead of this crate's.
+    pub fn with_version(mut self, version: &'static str) -> Self {
+        self.version = version;
         self
     }
 
@@ -723,10 +735,7 @@ impl OnecMcp {
 impl ServerHandler for OnecMcp {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(Implementation::new(
-                "onec-launcher",
-                env!("CARGO_PKG_VERSION"),
-            ))
+            .with_server_info(Implementation::new(SERVER_NAME, self.version))
             .with_instructions(INSTRUCTIONS)
     }
 }
