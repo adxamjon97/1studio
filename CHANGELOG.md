@@ -1,6 +1,6 @@
 # CHANGELOG — 1Studio
 
-## Next
+## 0.20.0 — 26.12.2026
 
 - **Reader for sources** (ST-18): on an XML dump or an EDT project the Reader shows the object (properties in one list
   by sections, attributes with types, tabular sections, forms and modules; standard attributes behind «показать») and
@@ -11,6 +11,10 @@
   saved only on «Сохранить»; a broken file shows its line. Full BSL LS check is a checkbox per run.
 - **Section «Файлы»** (ST-39): .dt dumps, event logs and .mxl open here in tabs, with a recent files list; the .dt
   record card is a column on the right; kind by content. The Reader hands these files over; `read dt|log|mxl` unchanged.
+- «В редакторе» in the Reader's object, form and module views of sources: opens the object module (or the manager
+  module, or the object's XML), a form's module with the form, in «Редактор» (ST-18).
+- The .dt record card in «Файлы»: «Колонки» to hide and show columns (CSV writes the shown ones), the record's
+  tabular sections read in the background once per table, and clickable references with a back arrow (ST-39).
 - The MCP server introduces itself as `1studio` with the program version; the release also has `.mcpb` bundles for
   Claude Desktop per platform; `onec-1cd` has the metadata to be published on crates.io.
 
