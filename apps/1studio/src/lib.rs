@@ -26,6 +26,7 @@ pub mod sec_guide;
 pub mod sec_load;
 pub mod sec_objects;
 pub mod sec_releases;
+pub mod sec_rules;
 pub mod sec_settings;
 mod widgets;
 

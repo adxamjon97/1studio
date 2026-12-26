@@ -24,6 +24,13 @@ use std::sync::{Arc, OnceLock};
 /// Reports with more findings than this are filtered on another thread (12–60 ms on 300 000).
 const SYNC_LIMIT: usize = 20_000;
 
+/// The two pages of the section: the report of the last check and the rules (ST-15).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Screen {
+    Report,
+    Rules,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tab {
     Rules,
@@ -64,6 +71,10 @@ pub struct Check {
     runs: u32,
     /// How long the last check took, for the summary.
     took: String,
+    /// «Отчёт | Правила» in the header.
+    pub screen: Screen,
+    /// The rules page and what it adds to a check (BSL LS, the rules folder).
+    pub rules: crate::sec_rules::Rules,
 }
 
 impl Check {
@@ -93,6 +104,8 @@ impl Check {
             size_menu: false,
             runs: 0,
             took: String::new(),
+            screen: Screen::Report,
+            rules: crate::sec_rules::Rules::default(),
         }
     }
 
@@ -105,7 +118,7 @@ impl Check {
         self.runs += 1;
         self.report_file = std::env::temp_dir().join(format!("1studio-check-{}-{}.json", std::process::id(), self.runs));
         let _ = std::fs::remove_file(&self.report_file);
-        let args = vec![
+        let mut args = vec![
             "check".to_string(),
             self.path.trim().to_string(),
             "--report".into(),
@@ -113,6 +126,7 @@ impl Check {
             "--limit".into(),
             "0".into(),
         ];
+        args.extend(self.rules.check_args(std::path::Path::new(self.path.trim())));
         self.set_report(None);
         self.error = None;
         self.job = Some(ChildJob::spawn(tr("проверка"), None, args, crate::task::repainter(ctx)));
@@ -405,13 +419,31 @@ impl Studio {
         let fx = self.reader.fx.clone();
         let palette = Palette::of(&self.reader.settings, &l);
         let head = Rect::from_min_size(rect.min, vec2(rect.width(), TOP));
-        let mut right = widgets::header(ui, head, crate::config::Section::Check.label(), tr("Проверка BSL без Java: правила BSL Language Server на tree-sitter-bsl"), &l);
+        let about = match self.check.screen {
+            Screen::Report => tr("Проверка BSL без Java: правила BSL Language Server на tree-sitter-bsl"),
+            Screen::Rules => tr("Свои правила JSON: добавляются без пересборки, проверяются на своих примерах"),
+        };
+        let mut right = widgets::header(ui, head, crate::config::Section::Check.label(), about, &l);
         let running = self.check.busy();
         let mut start = false;
         if kit::btn(tr("Проверить")).icon(icons::SHIELD_CHECK).solid().enabled(!self.check.path.trim().is_empty() && !running).show(&mut right).clicked() {
             start = true;
         }
+        right.add_space(8.0);
+        kit::segmented(&mut right, id("check-screen"), &mut self.check.screen, &[(Screen::Report, tr("Отчёт")), (Screen::Rules, tr("Правила"))]);
         let body = Rect::from_min_max(pos2(rect.left(), head.bottom()), rect.max - vec2(0.0, GAP));
+        if self.check.screen == Screen::Rules {
+            if start {
+                // a check started from the rules page shows its report
+                self.check.screen = Screen::Report;
+                self.cfg.check_path = self.check.path.clone();
+                self.check.start(&ctx);
+                start = false;
+            } else {
+                self.show_rules(ui, body);
+                return;
+            }
+        }
         let top = Rect::from_min_size(body.min, vec2(body.width(), 104.0));
         let rest = Rect::from_min_max(pos2(body.left(), top.bottom() + GAP), body.max);
         let code_w = (rest.width() * 0.34).clamp(340.0, 560.0);
