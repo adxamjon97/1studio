@@ -89,7 +89,7 @@ The window runs every command too: `1studio <command> …` = `1studio-cli <comma
 
 ## Status
 
-Version 0.16. Used daily on real 1C projects; the converter's output is checked byte for byte against ibcmd and 1C:EDT
+Version 0.19.0. Used daily on real 1C projects; the converter's output is checked byte for byte against ibcmd and 1C:EDT
 on several configurations. Nothing is ever written into 1C infobases except by an explicit «Load into infobase»;
 `ibases.v8i` changes only by a command (with a `.bak`); the releases.1c.ru password stays in the system keyring.
 
