@@ -68,6 +68,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
+name = "andoza"
+version = "0.6.0"
+dependencies = [
+ "andoza-macros",
+]
+
+[[package]]
+name = "andoza-macros"
+version = "0.6.0"
+
+[[package]]
 name = "android-activity"
 version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -444,6 +455,7 @@ dependencies = [
 name = "bsl-check"
 version = "0.1.0"
 dependencies = [
+ "andoza",
  "fancy-regex",
  "flate2",
  "serde_json",
@@ -3344,6 +3356,7 @@ dependencies = [
 name = "onec-convert"
 version = "0.7.14"
 dependencies = [
+ "andoza",
  "anyhow",
  "base64 0.22.1",
  "bsl-check",
@@ -3377,6 +3390,7 @@ dependencies = [
 name = "onec-mcp"
 version = "0.1.0"
 dependencies = [
+ "andoza",
  "anyhow",
  "flate2",
  "onec-1cd",
@@ -3448,6 +3462,7 @@ dependencies = [
 name = "onestudio"
 version = "0.20.0"
 dependencies = [
+ "andoza",
  "anyhow",
  "dirs",
  "eframe",
@@ -3472,6 +3487,7 @@ dependencies = [
 name = "onestudio-cli"
 version = "0.20.0"
 dependencies = [
+ "andoza",
  "anyhow",
  "clap",
  "onec-1cd",

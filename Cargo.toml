@@ -14,6 +14,8 @@ members = [
     "apps/1studio-cli",
     "apps/1studio",
 ]
+# a copy of another workspace, used only by tests (third_party/andoza.sh refreshes it)
+exclude = ["third_party/andoza"]
 
 [workspace.package]
 version = "0.1.0"
@@ -21,6 +23,8 @@ license = "MIT"
 
 [workspace.dependencies]
 ui-kit = { path = "third_party/ui-kit" }
+# bsl_text! { ... } is used by tests only: a module of 1C is written there as it looks in 1C
+andoza = { path = "third_party/andoza/crates/andoza" }
 eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "system_fonts", "clipboard", "wayland", "x11"] }
 
 [profile.release]

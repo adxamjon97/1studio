@@ -1,10 +1,19 @@
 //! Settings from .bsl-language-server.json change the rules (own process: the settings are global).
+use andoza::bsl_text;
 use bsl_check::settings::{set, Settings};
 use bsl_check::Module;
 
 #[test]
 fn parameters_and_switches_apply() {
-    let text = "Процедура А(П1, П2, П3)\n\tX = 1;\n\tX = 2;\n\tX = 3;\n\tX = 4;\nКонецПроцедуры\n";
+    let text = bsl_text! {
+        |Процедура А(П1, П2, П3)
+        |  X = 1;
+        |  X = 2;
+        |  X = 3;
+        |  X = 4;
+        |КонецПроцедуры
+        |
+    };
     let keys = |only: &[&str]| -> Vec<String> {
         let only: Vec<String> = only.iter().map(|s| s.to_string()).collect();
         bsl_check::check(&Module::parse("m.bsl", text), &only).into_iter().map(|d| d.code.to_string()).collect()

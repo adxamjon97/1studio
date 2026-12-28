@@ -13,4 +13,5 @@ serde_json = "1"
 tree-sitter-bsl = { git = "https://github.com/alkoleft/tree-sitter-bsl" }
 
 [dev-dependencies]
+andoza.workspace = true
 serde_json = "1"

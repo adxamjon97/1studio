@@ -39,6 +39,7 @@ mimalloc = { version = "0.1", features = ["override"] }
 mimalloc = { version = "0.1" }
 
 [dev-dependencies]
+andoza.workspace = true
 # xml! { <tag>...</tag> } is used by tests only for now (src/tree/xml.rs)
 edtconv-xml = { path = "../xml-macro" }
 

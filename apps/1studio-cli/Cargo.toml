@@ -28,5 +28,6 @@ serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread"] }
 
 [dev-dependencies]
+andoza.workspace = true
 onec-releases-mock = { path = "../../crates/onec-releases-mock" }
 tempfile = "3"

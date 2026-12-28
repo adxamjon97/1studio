@@ -1,6 +1,7 @@
 //! Regressions of the data the converter lost (comparison with v8conv, 20.12.2026): each case once lost
 //! something silently. The samples are synthetic or our own (no client configuration in the repository):
 //! `ext854-min` — an 8.5.4 (2.22) extension of four objects, `tool-xml` / `tool-edt` — the Tool processor.
+use andoza::text;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -612,7 +613,14 @@ fn list_form_back(tag: &str, query: &str, main: &str, always: &str) -> String {
 fn unselected_main_table_field_keeps_tilde() {
     let f = list_form_back(
         "st34",
-        "ВЫБРАТЬ\n\tТаблица.Значение КАК Значение\nИЗ\n\tРегистрСведений.Статусы КАК Таблица\nГДЕ\n\tТаблица.Документ = \"\"",
+        text! {
+            |ВЫБРАТЬ
+            |	Таблица.Значение КАК Значение
+            |ИЗ
+            |	РегистрСведений.Статусы КАК Таблица
+            |ГДЕ
+            |	Таблица.Документ = ""
+        },
         "InformationRegister.Статусы",
         "\t\t\t\t<Field>~Список.Документ</Field>\n\t\t\t\t<Field>Список.Значение</Field>",
     );
@@ -625,7 +633,13 @@ fn unselected_main_table_field_keeps_tilde() {
 fn temp_table_only_query_leaves_standard_fields_unavailable() {
     let f = list_form_back(
         "st35",
-        "ВЫБРАТЬ\n\tТ.Ссылка КАК Товар\nПОМЕСТИТЬ ВТ\nИЗ\n\tСправочник.Товары КАК Т",
+        text! {
+            |ВЫБРАТЬ
+            |	Т.Ссылка КАК Товар
+            |ПОМЕСТИТЬ ВТ
+            |ИЗ
+            |	Справочник.Товары КАК Т
+        },
         "Catalog.Товары",
         "\t\t\t\t<Field>~Список.Description</Field>",
     );

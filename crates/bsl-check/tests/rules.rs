@@ -1,3 +1,4 @@
+use andoza::bsl_text;
 use bsl_check::parse_errors;
 
 fn codes(src: &str) -> Vec<&'static str> {
@@ -6,10 +7,20 @@ fn codes(src: &str) -> Vec<&'static str> {
 
 #[test]
 fn clean_module() {
-    assert!(codes("Процедура П()\n\tА = 1;\nКонецПроцедуры\n").is_empty());
+    assert!(codes(bsl_text! {
+        |Процедура П()
+        |  А = 1;
+        |КонецПроцедуры
+        |
+    }).is_empty());
 }
 
 #[test]
 fn parse_error() {
-    assert_eq!(codes("Процедура П()\n\tЕсли А Тогда\nКонецПроцедуры\n"), ["ParseError"]);
+    assert_eq!(codes(bsl_text! {
+        |Процедура П()
+        |  Если А Тогда
+        |КонецПроцедуры
+        |
+    }), ["ParseError"]);
 }
