@@ -3,7 +3,7 @@
 //! ```ignore
 //! let doc = xml! {
 //!     "mdclass:Configuration"(uuid = id, ..xmlns) {
-//!         name { "ExtApi" }                       // text
+//!         name { "ExtensionA" }                     // text
 //!         comment {}                              // <comment/>
 //!         containedObjects(classId = c, objectId = o) {}
 //!         [feature] { format!("{t}.{n}") }        // a tag name from an expression

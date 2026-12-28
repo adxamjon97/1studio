@@ -5,7 +5,7 @@
 //! An element of the form is a list whose second item is `{id,02023637-7868-4a5f-8576-835a76e0c9ba}`; the uuid
 //! right before it in the parent list says what it is. Its name is the first string after the marker, the
 //! number before the name is its kind, and the list right after the name holds the title: `{1,1,{"ru","Шапка"}}`.
-//! Elements inside an element are its children. Checked on forms of 8.3 (wb_test).
+//! Elements inside an element are its children. Checked on forms of 8.3 (big configuration).
 use crate::brace::{self, Node};
 use crate::config;
 use crate::db::Db;

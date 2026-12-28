@@ -309,7 +309,7 @@ fn all_cores_give_what_one_thread_gives() {
     assert_eq!(String::from_utf8_lossy(&a.stdout).lines().filter(|l| l.starts_with("примечание")).collect::<Vec<_>>(), String::from_utf8_lossy(&b.stdout).lines().filter(|l| l.starts_with("примечание")).collect::<Vec<_>>());
 }
 
-/// An extension's form with what EDT keeps as written and the platform resolves (the ExtApi build of 20.12.2026,
+/// An extension's form with what EDT keeps as written and the platform resolves (a build of extension A of 20.12.2026,
 /// synthesized): a standard attribute named in Russian in a data path (`Запись.Период`) and a style item of the
 /// base configuration (`style:ПоясняющийТекст`, not adopted) are built into the .cfe, not dropped.
 #[test]

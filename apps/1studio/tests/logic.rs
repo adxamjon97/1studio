@@ -464,7 +464,7 @@ fn check_view_of_a_large_report_is_quick() {
             t
         }
         Err(_) => {
-            // 8 500 modules, 329 000 findings, as wb_test
+            // 8 500 modules, 329 000 findings, as a big configuration
             let sev = ["BLOCKER", "CRITICAL", "MAJOR", "MINOR", "INFO"];
             let rules = ["LineLength", "CreateQueryInCycle", "UnusedLocalVariable", "MagicNumber", "MissingSpace"];
             let mut files = Vec::new();
