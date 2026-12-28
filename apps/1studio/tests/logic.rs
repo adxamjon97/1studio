@@ -1,6 +1,7 @@
 //! The logic of the window without the window: settings, the base list, the command line, child processes,
 //! the check report, the conversions, the product filter.
 
+use andoza::bsl_text;
 use onec_core::{Infobase, Mode, Platform};
 use onestudio::app::Args;
 use onestudio::bases::{self, Kind, NewBase};
@@ -741,7 +742,21 @@ fn conversion_time_estimate_and_time_left() {
 /// ST-17: the strict typing reaches the editor of the Reader (the same check as «Kod tekshiruv» and the CLI).
 #[test]
 fn the_editor_shows_strict_typing_findings() {
-    let text = "//@strict-types\n\n// П.\n//\nПроцедура П()\n\tМ = Новый Массив;\n\tМ.Добавит(1);\n\tС = Новый Структура(\"А\", 1);\n\tХ = С.Б;\nКонецПроцедуры\n";
+    let text = bsl_text!(
+        r#"
+        |//@strict-types
+        |
+        |// П.
+        |//
+        |Процедура П()
+        |  М = Новый Массив;
+        |  М.Добавит(1);
+        |  С = Новый Структура("А", 1);
+        |  Х = С.Б;
+        |КонецПроцедуры
+        |
+        "#
+    );
     let d = onec_reader_ui::editor::analyze("Модуль.bsl", text, 120);
     let codes: Vec<&str> = d.iter().map(|x| x.code.as_str()).filter(|c| c.starts_with("Strict")).collect();
     assert_eq!(codes, ["StrictDynamicAccessMethodNotFound", "StrictPropertyNotFound"], "{:#?}", d.iter().map(|x| &x.message).collect::<Vec<_>>());

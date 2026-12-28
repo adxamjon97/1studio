@@ -1,5 +1,6 @@
 //! The subsystems in the check report (`check --report`): the names of the configuration's subsystems and,
 //! per file, the subsystems that hold its object (ST-21).
+use andoza::bsl_text;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -45,7 +46,12 @@ fn subsystem_xml(name: &str, items: &[&str]) -> String {
 }
 
 /// A module with a finding (a space missing after `//`).
-const MODULE: &str = "//комментарий\nПроцедура А()\nКонецПроцедуры\n";
+const MODULE: &str = bsl_text! {
+    |//комментарий
+    |Процедура А()
+    |КонецПроцедуры
+    |
+};
 
 #[test]
 fn report_of_cfg83_names_its_subsystems() {

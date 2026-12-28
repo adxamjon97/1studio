@@ -1,4 +1,5 @@
 //! Rules that depend on the kind of module, known from the file's place in a configuration dump.
+use andoza::bsl_text;
 use bsl_check::{check, Module};
 
 fn keys(path: &str, text: &str, rule: &str) -> Vec<(usize, usize)> {
@@ -19,7 +20,12 @@ fn non_standard_region_by_module_kind() {
 
 #[test]
 fn directives_need_less_outside_forms() {
-    let text = "&НаСервере\nПроцедура А()\nКонецПроцедуры\n";
+    let text = bsl_text! {
+        |&НаСервере
+        |Процедура А()
+        |КонецПроцедуры
+        |
+    };
     assert_eq!(keys("src/CommonModules/Общий/Module.bsl", text, "CompilationDirectiveNeedLess").len(), 1);
     assert!(keys("src/Catalogs/Т/Forms/Ф/Module.bsl", text, "CompilationDirectiveNeedLess").is_empty());
 }
@@ -119,7 +125,12 @@ fn common_module_names() {
         std::fs::create_dir_all(module.parent().unwrap()).unwrap();
         let props: String = flags.iter().map(|(k, v)| format!("<{k}>{v}</{k}>")).collect();
         std::fs::write(&meta, format!("<MetaDataObject><CommonModule><Properties>{props}</Properties></CommonModule></MetaDataObject>")).unwrap();
-        let text = "// Модуль\nПроцедура А() Экспорт\nКонецПроцедуры\n";
+        let text = bsl_text! {
+            |// Модуль
+            |Процедура А() Экспорт
+            |КонецПроцедуры
+            |
+        };
         let mut keys: Vec<String> = check(&Module::parse(module.to_str().unwrap(), text), &[])
             .into_iter()
             .filter(|d| d.code.starts_with("CommonModuleName"))
@@ -191,7 +202,13 @@ fn common_module_rules() {
     assert_eq!(exec(&[("ExternalConnection", "true")]), vec![(2, 4, 2, 21), (6, 12, 6, 29)]);
     assert!(exec(&[("ClientManagedApplication", "true")]).is_empty());
 
-    let text = "\n/////Описание\nПроцедура А() Экспорт\nКонецПроцедуры\n";
+    let text = bsl_text! {
+        |
+        |/////Описание
+        |Процедура А() Экспорт
+        |КонецПроцедуры
+        |
+    };
     let invalid = |flags: &[(&str, &str)]| in_common_module("it", flags, text, "CommonModuleInvalidType");
     let bad = [("Server", "true"), ("ServerCall", "true"), ("ExternalConnection", "false"), ("ClientOrdinaryApplication", "false"), ("ClientManagedApplication", "true")];
     assert_eq!(invalid(&bad), vec![(1, 0, 1, 13)]);

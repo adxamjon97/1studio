@@ -12,6 +12,7 @@ The project as a whole is MIT-licensed (`LICENSE`). Some parts come from other p
 | `crates/onec-convert/templates/new`, `crates/onec-convert/tests/fixtures/new-cfg`, `new-ext` | object templates and test skeletons after cc-1c-skills (© 2025-2026 Nick Shirokov) | MIT (`crates/onec-convert/templates/LICENSE-cc-1c-skills`) |
 | `crates/bsl-check/data/spell` | Russian word list of LanguageTool (as used by BSL LS), based on aot.ru | LGPL (`crates/bsl-check/NOTICE.md`) |
 | `crates/bsl-check/data/platform` | names of platform types and methods with their versions, from the platform syntax help (names only, no descriptions) | — (`crates/bsl-check/NOTICE.md`) |
+| `third_party/andoza` | Andoza 0.6.0, macros used only by tests | MIT OR Apache-2.0 (`third_party/andoza/LICENSE-*`) |
 | `third_party/ui-kit` | ui-kit 0.2.0 (egui styles) | MIT; Inter font — SIL OFL 1.1 (`third_party/ui-kit/assets/fonts/Inter-LICENSE.txt`) |
 | `crates/onec-reader-ui/assets/fonts` | IBM Plex Mono, Lucide icons (subset) | SIL OFL 1.1, ISC (`assets/fonts/LICENSES`) |
 | `tools/runtime-libs` (fetched at release build, not stored here) | libwoff2 1.0.2, brotli 1.0.9 from Debian 11 | MIT |

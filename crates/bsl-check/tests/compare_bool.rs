@@ -1,12 +1,31 @@
 //! CompareWithBoolean as BSL LS sees types: a module variable set only to Булево, a parameter described as Булево.
+use andoza::bsl_text;
 use bsl_check::{rules, Module};
 
 #[test]
 fn module_variable_and_described_parameter() {
-    let text = "Перем Загружена;\n\nПроцедура П1()\n\tЗагружена = Истина;\nКонецПроцедуры\n\n\
-                Процедура П2()\n\tЕсли Загружена <> Истина Тогда\n\t\tВозврат;\n\tКонецЕсли;\nКонецПроцедуры\n\n\
-                // Параметры:\n//   Флаг - Булево - признак\n//   Любое - Произвольный - что угодно\n\
-                Процедура П3(Флаг, Любое) Экспорт\n\tА = Флаг = Истина;\n\tБ = Любое = Истина;\nКонецПроцедуры\n";
+    let text = bsl_text! {
+        |Перем Загружена;
+        |
+        |Процедура П1()
+        |  Загружена = Истина;
+        |КонецПроцедуры
+        |
+        |Процедура П2()
+        |  Если Загружена <> Истина Тогда
+        |    Возврат;
+        |  КонецЕсли;
+        |КонецПроцедуры
+        |
+        |// Параметры:
+        |//   Флаг - Булево - признак
+        |//   Любое - Произвольный - что угодно
+        |Процедура П3(Флаг, Любое) Экспорт
+        |  А = Флаг = Истина;
+        |  Б = Любое = Истина;
+        |КонецПроцедуры
+        |
+    };
     let m = Module::parse("m.bsl", text);
     let r = rules::find("CompareWithBoolean").unwrap();
     let lines: Vec<usize> = (r.check)(&m, r).into_iter().map(|d| d.range.0 .0).collect();

@@ -1,5 +1,6 @@
 //! UnusedLocalVariable as BSL LS reports it on real code: a loop variable, a region with the variable's
 //! name, a module variable hidden by a parameter, a form's attributes and properties.
+use andoza::bsl_text;
 use bsl_check::{rules, Module};
 
 fn names(path: &str, text: &str) -> Vec<String> {
@@ -10,9 +11,28 @@ fn names(path: &str, text: &str) -> Vec<String> {
 
 #[test]
 fn as_bsl_ls() {
-    let text = "#Область А\nПерем Автозапуск;\nПерем Б;\n#КонецОбласти\n#Область Автозапуск\nПроцедура П1()\n\tАвтозапуск = Истина;\n\
-                \tДля Номер = 1 По 3 Цикл\n\t\tСообщить(1);\n\tКонецЦикла;\n\tДля Н = 1 По 3 Цикл\n\t\tСообщить(Н);\n\tКонецЦикла;\n\tБ = 1;\nКонецПроцедуры\n\
-                #КонецОбласти\nПроцедура П2(Б)\n\tСообщить(Б);\nКонецПроцедуры\n";
+    let text = bsl_text! {
+        |#Область А
+        |Перем Автозапуск;
+        |Перем Б;
+        |#КонецОбласти
+        |#Область Автозапуск
+        |Процедура П1()
+        |  Автозапуск = Истина;
+        |  Для Номер = 1 По 3 Цикл
+        |    Сообщить(1);
+        |  КонецЦикла;
+        |  Для Н = 1 По 3 Цикл
+        |    Сообщить(Н);
+        |  КонецЦикла;
+        |  Б = 1;
+        |КонецПроцедуры
+        |#КонецОбласти
+        |Процедура П2(Б)
+        |  Сообщить(Б);
+        |КонецПроцедуры
+        |
+    };
     assert_eq!(names("m.bsl", text), ["Автозапуск", "Б", "Номер"]);
 }
 
@@ -23,7 +43,14 @@ fn form_attributes_and_properties() {
     std::fs::create_dir_all(&f).unwrap();
     std::fs::write(f.join("Form.form"), "<form>\n  <attributes>\n    <name>Склад</name>\n  </attributes>\n</form>\n").unwrap();
     let module = f.join("Module.bsl");
-    let text = "Процедура П()\n\tСклад = 1;\n\tЗаголовок = \"х\";\n\tЛишняя = 2;\nКонецПроцедуры\n";
+    let text = bsl_text! {
+        |Процедура П()
+        |  Склад = 1;
+        |  Заголовок = "х";
+        |  Лишняя = 2;
+        |КонецПроцедуры
+        |
+    };
     assert_eq!(names(&module.to_string_lossy(), text), ["Лишняя"]);
     std::fs::remove_dir_all(&dir).ok();
 }

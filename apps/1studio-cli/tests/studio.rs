@@ -1,5 +1,6 @@
 //! The one binary: the first word picks the part, each part keeps its old arguments.
 
+use andoza::bsl_text;
 use std::path::Path;
 use std::process::{Command, Output};
 
@@ -55,7 +56,12 @@ fn convert_and_check_without_1c() {
     assert!(o.status.success(), "{}", out(&o));
 
     let bsl = tmp.path().join("Module.bsl");
-    std::fs::write(&bsl, "Процедура Тест()\n\tА = 1;\nКонецПроцедуры\n").unwrap();
+    std::fs::write(&bsl, bsl_text! {
+        |Процедура Тест()
+        |  А = 1;
+        |КонецПроцедуры
+        |
+    }).unwrap();
     let o = studio(&["check", bsl.to_str().unwrap()]);
     assert!(matches!(o.status.code(), Some(0 | 1)), "{}", out(&o));
 }

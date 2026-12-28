@@ -1,3 +1,4 @@
+use andoza::bsl_text;
 use std::path::Path;
 
 use onec_mcp::server::*;
@@ -134,7 +135,18 @@ async fn check_code_uses_builtin_checker() {
     .unwrap();
     std::fs::write(
         module.join("Module.bsl"),
-        "Процедура Тест() Экспорт\n\tНеИспользуется = 1;\n\tЕсли Истина Тогда\n\tКонецЕсли;\nКонецПроцедуры\n\nФункция Два()\n\tВозврат 2;\nКонецФункции\n",
+        bsl_text! {
+            |Процедура Тест() Экспорт
+            |  НеИспользуется = 1;
+            |  Если Истина Тогда
+            |  КонецЕсли;
+            |КонецПроцедуры
+            |
+            |Функция Два()
+            |  Возврат 2;
+            |КонецФункции
+            |
+        },
     )
     .unwrap();
     // BSL LS must not be needed: point its lookups at nothing

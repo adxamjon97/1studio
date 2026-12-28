@@ -69,6 +69,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 eframe = { workspace = true, features = ["wgpu"] }
 
 [dev-dependencies]
+andoza.workspace = true
 tempfile = "3"
 onec-releases = { path = "../../crates/onec-releases" }
 
