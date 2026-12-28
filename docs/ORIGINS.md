@@ -95,3 +95,12 @@
 - `tests/fixtures/new-cfg`, `tests/fixtures/new-ext` — вывод `cf-init.py` и `cfe-init.py` того же набора (MIT).
 - Заимствование (`create.rs::adopt`) сверено с `cfe-borrow.py` (MIT) и с выгрузкой Конфигуратора; отличие — `<RegisterRecords/>`
   у документа, как у Конфигуратора.
+
+## 28.12.2026: скрипты и документы конвертера
+
+Код конвертера с 11.12.2026 развивается только здесь. Сюда же перенесены его скрипты и документы:
+
+- `tools/gen-rule-docs.py` - описания правил: дописывает недостающие, исправленные вручную не трогает, собирает `rule_docs.rs`;
+- `tools/bslls-oracle.py` - ожидаемые места из тестов BSL LS (148 из 156 записей, остальные дополнены вручную, список в скрипте);
+- `tools/harness/extract-cf-export-rules.cjs`, `det.cjs` - таблица правил и повторяемый запуск v8conv (MIT);
+- `crates/onec-convert/docs/bsl-check.md`, `bsl-rules.md`, `edt-checks.md` - устройство проверки BSL и каталоги правил.

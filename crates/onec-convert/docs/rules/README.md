@@ -1,16 +1,20 @@
 # Правила edtconv check
 
-Встроено правил: **141**. Уровень **error** надо исправить (код выхода 1), **warning** — рекомендация.
+Правил с описанием: **189**, полный список — `edtconv rules list`. Уровень **error** надо исправить (код выхода 1), **warning** и **info** — рекомендация.
 
 Свои правила без пересборки: JSON-файлы в `.edtconv/rules/` — см. [plugins.md](plugins.md).
 
 | Правило | Название | Уровень | По умолчанию | Источник |
 | :-- | :-- | :-- | :-- | :-- |
 | [AllFunctionPathMustHaveReturn](AllFunctionPathMustHaveReturn.md) | Все возможные пути выполнения функции должны содержать оператор Возврат | warning | да | BSL LS |
+| [AssignAliasFieldsInQuery](AssignAliasFieldsInQuery.md) | Назначение псевдонимов выбранным полям в запросе | warning | да | BSL LS |
+| [AssignToReadOnlyProperty](AssignToReadOnlyProperty.md) | Присвоение значения свойству, доступному только для чтения | error | да | BSL LS |
 | [BadExceptionCategory](BadExceptionCategory.md) | Недопустимая категория исключений | warning | да | BSL LS |
+| [BadWords](BadWords.md) | Запрещенные слова | warning | нет | BSL LS |
 | [BeginTransactionBeforeTryCatch](BeginTransactionBeforeTryCatch.md) | Нарушение правил работы с транзакциями для метода 'НачатьТранзакцию' | error | да | BSL LS |
 | [CachedPublic](CachedPublic.md) | Кеширование программного интерфейса | warning | да | BSL LS |
 | [CanonicalSpellingKeywords](CanonicalSpellingKeywords.md) | Каноническое написание ключевых слов | warning | да | BSL LS |
+| [CodeAfterAsyncCall](CodeAfterAsyncCall.md) | После вызова асинхронного метода есть строки кода | warning | нет | BSL LS |
 | [CodeBlockBeforeSub](CodeBlockBeforeSub.md) | Определения методов должны размещаться перед операторами тела модуля | error | да | BSL LS |
 | [CodeOutOfRegion](CodeOutOfRegion.md) | Код расположен вне области | warning | да | BSL LS |
 | [CognitiveComplexity](CognitiveComplexity.md) | Когнитивная сложность | warning | да | BSL LS |
@@ -28,17 +32,22 @@
 | [CommonModuleNameGlobalClient](CommonModuleNameGlobalClient.md) | Глобальный модуль с постфиксом "Клиент" | warning | да | BSL LS |
 | [CommonModuleNameServerCall](CommonModuleNameServerCall.md) | Пропущен постфикс "ВызовСервера" | warning | да | BSL LS |
 | [CommonModuleNameWords](CommonModuleNameWords.md) | Нерекомендуемое имя общего модуля | warning | да | BSL LS |
+| [CommonModuleVariables](CommonModuleVariables.md) | Объявление переменных в общем модуле | error | да | BSL LS |
 | [CompareWithBoolean](CompareWithBoolean.md) | Сравнение с булевой константой | warning | да | BSL LS |
 | [CompilationDirectiveLost](CompilationDirectiveLost.md) | Директивы компиляции методов | warning | да | BSL LS |
 | [CompilationDirectiveNeedLess](CompilationDirectiveNeedLess.md) | Лишняя директива компиляции | warning | да | BSL LS |
+| [CompositeFieldDereference](CompositeFieldDereference.md) | Поле через точку от поля составного типа | warning | да | edtconv (ИТС) |
 | [ConsecutiveEmptyLines](ConsecutiveEmptyLines.md) | Подряд идущие пустые строки | warning | да | BSL LS |
 | [CrazyMultilineString](CrazyMultilineString.md) | Безумные многострочные литералы | warning | да | BSL LS |
 | [CreateQueryInCycle](CreateQueryInCycle.md) | Выполнение запроса в цикле | error | да | BSL LS |
 | [CyclomaticComplexity](CyclomaticComplexity.md) | Цикломатическая сложность | warning | да | BSL LS |
+| [DataExchangeLoading](DataExchangeLoading.md) | Отсутствует проверка признака ОбменДанными.Загрузка в обработчике событий объекта | error | да | BSL LS |
 | [DeletingCollectionItem](DeletingCollectionItem.md) | Удаление элемента при обходе коллекции посредством оператора "Для каждого ... Из ... Цикл" | error | да | BSL LS |
+| [DeprecatedAttributes8312](DeprecatedAttributes8312.md) | Устаревшие объекты платформы 8.3.12 | warning | да | BSL LS |
 | [DeprecatedCurrentDate](DeprecatedCurrentDate.md) | Использование устаревшего метода "ТекущаяДата" | error | да | BSL LS |
 | [DeprecatedFind](DeprecatedFind.md) | Использование устаревшего метода "Найти" | warning | да | BSL LS |
 | [DeprecatedMessage](DeprecatedMessage.md) | Ограничение на использование устаревшего метода "Сообщить" | warning | да | BSL LS |
+| [DeprecatedMethodCall](DeprecatedMethodCall.md) | Устаревшие методы не должны использоваться | warning | да | BSL LS |
 | [DeprecatedTypeManagedForm](DeprecatedTypeManagedForm.md) | Устаревшее использование типа "УправляемаяФорма" | warning | да | BSL LS |
 | [DisableSafeMode](DisableSafeMode.md) | Отключение безопасного режима | error | да | BSL LS |
 | [DoubleNegatives](DoubleNegatives.md) | Двойные отрицания | warning | да | BSL LS |
@@ -48,19 +57,24 @@
 | [EmptyCodeBlock](EmptyCodeBlock.md) | Пустой блок кода | warning | да | BSL LS |
 | [EmptyRegion](EmptyRegion.md) | Область не должна быть пустой | warning | да | BSL LS |
 | [EmptyStatement](EmptyStatement.md) | Пустой оператор | warning | да | BSL LS |
+| [EventHandlerInvalidSignature](EventHandlerInvalidSignature.md) | Несоответствие сигнатуры обработчика события | error | да | BSL LS |
+| [EventHandlerOutsideEventRegion](EventHandlerOutsideEventRegion.md) | Обработчик события вне стандартной области | warning | да | BSL LS |
 | [ExcessiveAutoTestCheck](ExcessiveAutoTestCheck.md) | Избыточная проверка параметра АвтоТест | warning | да | BSL LS |
 | [ExecuteExternalCode](ExecuteExternalCode.md) | Выполнение произвольного кода на сервере | error | да | BSL LS |
 | [ExecuteExternalCodeInCommonModule](ExecuteExternalCodeInCommonModule.md) | Выполнение произвольного кода в общем модуле на сервере | warning | да | BSL LS |
 | [ExportVariables](ExportVariables.md) | Запрет экспортных глобальных переменных модуля | warning | да | BSL LS |
 | [ExternalAppStarting](ExternalAppStarting.md) | Запуск внешних приложений | warning | да | BSL LS |
 | [ExtraCommas](ExtraCommas.md) | Запятые без указания параметра в конце вызова метода | warning | да | BSL LS |
+| [FieldsFromJoinsWithoutIsNull](FieldsFromJoinsWithoutIsNull.md) | Отсутствие проверки на NULL для полей из присоединяемых таблиц | error | нет | BSL LS |
 | [FileSystemAccess](FileSystemAccess.md) | Доступ к файловой системе | error | нет | BSL LS |
 | [FormDataToValue](FormDataToValue.md) | Использование метода ДанныеФормыВЗначение | warning | да | BSL LS |
+| [FullOuterJoinQuery](FullOuterJoinQuery.md) | Использование конструкции "ПОЛНОЕ ВНЕШНЕЕ СОЕДИНЕНИЕ" в запросах | warning | да | BSL LS |
 | [FunctionNameStartsWithGet](FunctionNameStartsWithGet.md) | Имя функции не должно начинаться с "Получить" | warning | нет | BSL LS |
 | [FunctionOutParameter](FunctionOutParameter.md) | Исходящий параметр функции | warning | нет | BSL LS |
 | [FunctionReturnsSamePrimitive](FunctionReturnsSamePrimitive.md) | Функция всегда возвращает одно и то же примитивное значение | error | да | BSL LS |
 | [FunctionShouldHaveReturn](FunctionShouldHaveReturn.md) | Функция должна содержать возврат | error | да | BSL LS |
 | [GetFormMethod](GetFormMethod.md) | Использование метода ПолучитьФорму | error | да | BSL LS |
+| [GetObjectInLoop](GetObjectInLoop.md) | ПолучитьОбъект() в цикле только для чтения | warning | да | edtconv (совет 1С) |
 | [GlobalContextMethodCollision8312](GlobalContextMethodCollision8312.md) | Конфликт имен методов с методами глобального контекста | error | да | BSL LS |
 | [IdenticalExpressions](IdenticalExpressions.md) | Одинаковые выражения слева и справа от "foo" оператора | error | да | BSL LS |
 | [IfConditionComplexity](IfConditionComplexity.md) | Использование сложных выражений в условии оператора "Если" | warning | да | BSL LS |
@@ -68,12 +82,18 @@
 | [IfElseDuplicatedCondition](IfElseDuplicatedCondition.md) | Повторяющиеся условия в синтаксической конструкции Если...Тогда...ИначеЕсли... | warning | да | BSL LS |
 | [IfElseIfEndsWithElse](IfElseIfEndsWithElse.md) | Использование синтаксической конструкции Если...Тогда...ИначеЕсли... | warning | да | BSL LS |
 | [IncorrectLineBreak](IncorrectLineBreak.md) | Неправильный перенос выражения | warning | да | BSL LS |
+| [IncorrectUseLikeInQuery](IncorrectUseLikeInQuery.md) | Некорректное использование 'ПОДОБНО' | error | да | BSL LS |
 | [IncorrectUseOfStrTemplate](IncorrectUseOfStrTemplate.md) | Неверное использование "СтрШаблон" | error | да | BSL LS |
 | [InternetAccess](InternetAccess.md) | Обращение к Интернет-ресурсам | error | нет | BSL LS |
 | [InvalidCharacterInFile](InvalidCharacterInFile.md) | Недопустимый символ | error | да | BSL LS |
 | [IsInRoleMethod](IsInRoleMethod.md) | Использование метода РольДоступна | warning | да | BSL LS |
+| [JoinWithSubQuery](JoinWithSubQuery.md) | Соединение с вложенным запросом | error | да | BSL LS |
+| [JoinWithVirtualTable](JoinWithVirtualTable.md) | Соединение с виртуальными таблицами | warning | да | BSL LS |
 | [LatinAndCyrillicSymbolInWord](LatinAndCyrillicSymbolInWord.md) | Смешивание латинских и кириллических символов в одном идентификаторе | warning | да | BSL LS |
 | [LineLength](LineLength.md) | Ограничение на длину строки | warning | да | BSL LS |
+| [LineWrapStd444](LineWrapStd444.md) | Перенос выражений по стандарту ИТС #std444 | info | да | edtconv (ИТС #std444) |
+| [LogicalOrInJoinQuerySection](LogicalOrInJoinQuerySection.md) | Логическое 'ИЛИ' в соединениях запроса | warning | да | BSL LS |
+| [LogicalOrInTheWhereSectionOfQuery](LogicalOrInTheWhereSectionOfQuery.md) | Логическое ИЛИ в секции ГДЕ запроса | warning | да | BSL LS |
 | [MagicDate](MagicDate.md) | Магические даты | warning | да | BSL LS |
 | [MagicNumber](MagicNumber.md) | Магические числа | warning | да | BSL LS |
 | [MetadataDuplicateUuid](MetadataDuplicateUuid.md) | Один uuid у двух объектов | error | да | edtconv |
@@ -82,11 +102,16 @@
 | [MethodSize](MethodSize.md) | Ограничение на размер метода | warning | да | BSL LS |
 | [MissedRequiredParameter](MissedRequiredParameter.md) | Пропущен обязательный параметр метода | error | да | BSL LS |
 | [MissingCodeTryCatchEx](MissingCodeTryCatchEx.md) | Конструкция "Попытка...Исключение...КонецПопытки" не содержит кода в исключении | error | да | BSL LS |
+| [MissingCommonModuleMethod](MissingCommonModuleMethod.md) | Обращение к отсутствующему методу общего модуля | error | да | BSL LS |
 | [MissingParameterDescription](MissingParameterDescription.md) | Отсутствует описание параметров метода | warning | да | BSL LS |
 | [MissingReturnedValueDescription](MissingReturnedValueDescription.md) | Отсутствует описание возвращаемого значения функции | warning | да | BSL LS |
 | [MissingSpace](MissingSpace.md) | Пропущены пробелы слева или справа от операторов `+ - * / = % < > <> <= >=`, от ключевых слов, а так же справа от `,` и `;` | warning | да | BSL LS |
+| [MissingTempStorageDeletion](MissingTempStorageDeletion.md) | Отсутствует удаление данных из временного хранилища после использования | warning | нет | BSL LS |
 | [MissingTemporaryFileDeletion](MissingTemporaryFileDeletion.md) | Отсутствует удаление временного файла после использования | error | да | BSL LS |
 | [MissingVariablesDescription](MissingVariablesDescription.md) | Все объявления переменных должны иметь описание | warning | да | BSL LS |
+| [MultilineStringInQuery](MultilineStringInQuery.md) | Многострочный литерал в запросе | error | да | BSL LS |
+| [MultilingualStringHasAllDeclaredLanguages](MultilingualStringHasAllDeclaredLanguages.md) | Есть локализованный текст для всех заявленных в конфигурации языков | error | да | BSL LS |
+| [MultilingualStringUsingWithTemplate](MultilingualStringUsingWithTemplate.md) | Частично локализованный текст используется в функции СтрШаблон | error | да | BSL LS |
 | [NestedConstructorsInStructureDeclaration](NestedConstructorsInStructureDeclaration.md) | Использование конструкторов с параметрами при объявлении структуры | warning | да | BSL LS |
 | [NestedFunctionInParameters](NestedFunctionInParameters.md) | Инициализация параметров методов и конструкторов вызовом вложенных методов | warning | да | BSL LS |
 | [NestedStatements](NestedStatements.md) | Управляющие конструкции не должны быть вложены слишком глубоко | warning | да | BSL LS |
@@ -102,28 +127,47 @@
 | [OrdinaryAppSupport](OrdinaryAppSupport.md) | Поддержка обычного приложения | warning | да | BSL LS |
 | [PairingBrokenTransaction](PairingBrokenTransaction.md) | Нарушение парности использования методов "НачатьТранзакцию()" и "ЗафиксироватьТранзакцию()" / "ОтменитьТранзакцию()" | error | да | BSL LS |
 | [ParseError](ParseError.md) | Ошибка разбора исходного кода | error | да | BSL LS |
+| [PrivilegedModuleMethodCall](PrivilegedModuleMethodCall.md) | Обращение к методам привилегированных модулей | warning | да | BSL LS |
 | [ProcedureReturnsValue](ProcedureReturnsValue.md) | Процедура не должна возвращать значение | error | да | BSL LS |
+| [ProtectedModule](ProtectedModule.md) | Защищенные модули | warning | да | BSL LS |
 | [PublicMethodsDescription](PublicMethodsDescription.md) | Все методы программного интерфейса должны иметь описание | warning | да | BSL LS |
+| [QueryNestedFieldsByDot](QueryNestedFieldsByDot.md) | Разыменование ссылочных полей запроса через точку | warning | да | BSL LS |
+| [QueryParseError](QueryParseError.md) | Ошибка разбора текста запроса | warning | да | BSL LS |
+| [QueryToMissingMetadata](QueryToMissingMetadata.md) | Обращение к несуществующим метаданным в запросе | error | да | BSL LS |
 | [RedundantAccessToObject](RedundantAccessToObject.md) | Избыточное обращение к объекту | warning | да | BSL LS |
+| [RefOveruse](RefOveruse.md) | Избыточное использование "Ссылка" в запросе | warning | да | BSL LS |
+| [ReservedParameterNames](ReservedParameterNames.md) | Зарезервированные имена параметров | warning | да | BSL LS |
 | [RewriteMethodParameter](RewriteMethodParameter.md) | Перезапись параметров метода | warning | да | BSL LS |
+| [SelectTopWithoutOrderBy](SelectTopWithoutOrderBy.md) | Использование 'ВЫБРАТЬ ПЕРВЫЕ' без 'УПОРЯДОЧИТЬ ПО' | warning | да | BSL LS |
+| [SelectionLoopBreak](SelectionLoopBreak.md) | Цикл по выборке, который всегда прерывается на первой записи | info | да | edtconv (совет 1С) |
 | [SelfAssign](SelfAssign.md) | Присвоение переменной самой себе | error | да | BSL LS |
 | [SelfInsertion](SelfInsertion.md) | Вставка коллекции в саму себя | error | да | BSL LS |
 | [SemicolonPresence](SemicolonPresence.md) | Выражение должно заканчиваться символом ";" | warning | да | BSL LS |
 | [ServerCallsInFormEvents](ServerCallsInFormEvents.md) | Серверные вызовы в событиях форм | error | да | BSL LS |
+| [ServerMethodWithoutContext](ServerMethodWithoutContext.md) | Серверный метод формы без обращения к форме | info | да | edtconv (1C:Code style V8) |
 | [ServerSideExportFormMethod](ServerSideExportFormMethod.md) | Серверный экспортный метод формы | error | да | BSL LS |
 | [SetPrivilegedMode](SetPrivilegedMode.md) | Использование привилегированного режима | warning | да | BSL LS |
 | [SeveralCompilerDirectives](SeveralCompilerDirectives.md) | Ошибочное указание нескольких директив компиляции | error | да | BSL LS |
+| [SingleRecordWithoutTop](SingleRecordWithoutTop.md) | Читается одна запись запроса без ПЕРВЫЕ 1 | info | да | edtconv (совет 1С) |
 | [SpaceAtStartComment](SpaceAtStartComment.md) | Пробел в начале комментария | warning | да | BSL LS |
+| [StringForExchange](StringForExchange.md) | Строка() даты или числа в данных для обмена | info | да | edtconv (совет 1С) |
 | [StyleElementConstructors](StyleElementConstructors.md) | Конструктор элемента стиля | error | да | BSL LS |
 | [TempFilesDir](TempFilesDir.md) | Вызов функции КаталогВременныхФайлов() | warning | да | BSL LS |
+| [TempTableWithoutIndex](TempTableWithoutIndex.md) | Временная таблица в нескольких соединениях без индекса | info | да | edtconv (совет 1С) |
 | [TernaryOperatorUsage](TernaryOperatorUsage.md) | Использование тернарного оператора | warning | нет | BSL LS |
 | [ThisObjectAssign](ThisObjectAssign.md) | Присвоение значения свойству ЭтотОбъект | error | да | BSL LS |
 | [TimeoutsInExternalResources](TimeoutsInExternalResources.md) | Таймауты при работе с внешними ресурсами | error | да | BSL LS |
 | [TooManyReturns](TooManyReturns.md) | Метод не должен содержать много возвратов | warning | нет | BSL LS |
+| [TransferringParametersBetweenClientAndServer](TransferringParametersBetweenClientAndServer.md) | Передача параметров между клиентом и сервером | warning | да | BSL LS |
 | [TryNumber](TryNumber.md) | Приведение к числу в попытке | warning | да | BSL LS |
+| [Typo](Typo.md) | Опечатка | warning | да | BSL LS |
 | [UnaryPlusInConcatenation](UnaryPlusInConcatenation.md) | Унарный плюс в конкатенации строк | error | да | BSL LS |
+| [UnavailableMemberCall](UnavailableMemberCall.md) | Использование метода/свойства, недоступного в целевой версии платформы | error | да | BSL LS |
+| [UnionAll](UnionAll.md) | Использование ключевого слова "ОБЪЕДИНИТЬ" в запросах | warning | да | BSL LS |
+| [UnknownMember](UnknownMember.md) | Обращение к неизвестному методу или свойству | error | нет | BSL LS |
 | [UnknownPreprocessorSymbol](UnknownPreprocessorSymbol.md) | Неизвестный символ препроцессора | error | да | BSL LS |
 | [UnreachableCode](UnreachableCode.md) | Недостижимый код | error | да | BSL LS |
+| [UnsafeFindByCode](UnsafeFindByCode.md) | Небезопасное использование метода НайтиПоКоду() | warning | да | BSL LS |
 | [UnsafeSafeModeMethodCall](UnsafeSafeModeMethodCall.md) | Небезопасное использование функции БезопасныйРежим() | error | да | BSL LS |
 | [UnusedLocalMethod](UnusedLocalMethod.md) | Неиспользуемый локальный метод | warning | да | BSL LS |
 | [UnusedLocalVariable](UnusedLocalVariable.md) | Неиспользуемая локальная переменная | warning | да | BSL LS |
@@ -139,11 +183,15 @@
 | [UsingHardcodeNetworkAddress](UsingHardcodeNetworkAddress.md) | Хранение ip-адресов в коде | error | да | BSL LS |
 | [UsingHardcodePath](UsingHardcodePath.md) | Хранение путей к файлам в коде | error | да | BSL LS |
 | [UsingHardcodeSecretInformation](UsingHardcodeSecretInformation.md) | Хранение конфиденциальной информации в коде | error | да | BSL LS |
+| [UsingLikeInQuery](UsingLikeInQuery.md) | Использование 'ПОДОБНО' в запросе | error | нет | BSL LS |
 | [UsingModalWindows](UsingModalWindows.md) | Использование модальных окон | warning | да | BSL LS |
 | [UsingObjectNotAvailableUnix](UsingObjectNotAvailableUnix.md) | Использование объектов недоступных в Unix системах | error | да | BSL LS |
 | [UsingServiceTag](UsingServiceTag.md) | Использование служебных тегов | warning | да | BSL LS |
 | [UsingSynchronousCalls](UsingSynchronousCalls.md) | Использование синхронных вызовов | warning | да | BSL LS |
 | [UsingThisForm](UsingThisForm.md) | Использование устаревшего свойства "ЭтаФорма" | warning | да | BSL LS |
+| [VirtualTableCallWithoutParameters](VirtualTableCallWithoutParameters.md) | Обращение к виртуальной таблице без параметров | error | да | BSL LS |
+| [WrongHttpServiceHandler](WrongHttpServiceHandler.md) | Неверно задан обработчик метода http-сервиса | error | да | BSL LS |
 | [WrongUseFunctionProceedWithCall](WrongUseFunctionProceedWithCall.md) | Некорректное использование функции ПродолжитьВызов() | error | да | BSL LS |
 | [WrongUseOfRollbackTransactionMethod](WrongUseOfRollbackTransactionMethod.md) | Некорректное использование метода ОтменитьТранзакцию() | error | да | BSL LS |
+| [WrongWebServiceHandler](WrongWebServiceHandler.md) | Неверно задан обработчик операции web-сервиса | error | да | BSL LS |
 | [YoLetterUsage](YoLetterUsage.md) | Использование буквы "ё" в текстах модулей | warning | да | BSL LS |
