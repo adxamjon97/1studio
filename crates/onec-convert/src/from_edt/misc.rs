@@ -370,7 +370,7 @@ pub fn schedule(src: &Path, rel: &str) -> Result<Files> {
 
 #[cfg(test)]
 mod tests {
-    /// ST-25 (wb_test): empty groups come back as groups, the sides in the export's order.
+    /// ST-25 (big configuration): empty groups come back as groups, the sides in the export's order.
     #[test]
     fn cai_groups_and_side_order() {
         let dir = std::env::temp_dir().join(format!("onec-cai-test-{}", std::process::id()));

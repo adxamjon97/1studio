@@ -2,13 +2,15 @@
 """edtconv vs 1C tools (1cedtcli, ibcmd): wall time, peak memory, output size.
 
 Usage: tests/bench.py <edtconv binary> <work dir> [--skip-big | --chain-only]
---chain-only: only the ExtApi.cfe chain, in the EDT workspace a previous full run left in <work dir>.
+--chain-only: only the chain of extension A (.cfe), in the EDT workspace a previous full run left in <work dir>.
 Writes <work dir>/bench.json and prints a Markdown table (paste into README.md).
 Peak memory is the max RSS of the tool's process tree (getrusage of children).
+Inputs come from the environment: ONEC_BENCH_ROOT, BENCH_SMALL_CFG_XML, BENCH_BIG_CFG_XML,
+BENCH_EXT_A_XML, BENCH_EPF_TEMPLATE_XML, BENCH_EPF_DUMPS ("name=path;name=path").
 """
 import json, os, resource, shutil, subprocess, sys, time
 
-C = __import__("os").environ.get("ONEC_BENCH_ROOT", ".")
+C = os.environ.get("ONEC_BENCH_ROOT", ".")
 EDT = "/opt/1C/1CE/components/1c-edt-2026.2.2+21-x86_64/1cedtcli"
 IBCMD = "/opt/1cv8/x86_64/8.3.25.1394/ibcmd"
 IBCMD_85 = "/opt/1cv8/x86_64/8.5.4.2072/ibcmd"  # XML format 2.21 (8.5) is unknown to 8.3.25
@@ -17,15 +19,22 @@ IBCMD_85 = "/opt/1cv8/x86_64/8.5.4.2072/ibcmd"  # XML format 2.21 (8.5) is unkno
 EDT_JAVA = "/opt/1C/1CE/components/axiom-jdk-full-25.0.4+5-x86_64"
 EDT_MEMORY = "-Xmx7g"  # as ext.json edtMemory
 
-XML_CFG_SMALL = f"{C}/tmp/convert-recipes/xml-cfg"
-XML_UT = f"{C}/projects/Ext/reference/main_cfg_xml"
-XML_EXTAPI = f"{C}/projects/Ext/build/xml"
-EPF_DUMPS = {
-    "Шаблон (8.5)": f"{C}/tmp/convert-recipes/xml-epf",
-    "CR_Тесты": f"{C}/projects/CompanyReports/tests",
-    "EXT_Tests": f"{C}/projects/Ext/src/1c/EXT_Tests",
-    "EXT_Товар1С": f"{C}/projects/Ext/src/1c/EXT_Товар1С",
-}
+XML_CFG_SMALL = os.environ.get("BENCH_SMALL_CFG_XML", f"{C}/tmp/convert-recipes/xml-cfg")
+# The big configuration (an UT export) and extension A on top of it: XML exports set by the environment.
+XML_BIG = os.environ.get("BENCH_BIG_CFG_XML", f"{C}/big-cfg-xml")
+XML_EXT_A = os.environ.get("BENCH_EXT_A_XML", f"{C}/ext-a-xml")
+
+
+def epf_dumps():
+    """XML exports of processors: the template, then BENCH_EPF_DUMPS ("name=path;name=path")."""
+    out = {"Шаблон (8.5)": os.environ.get("BENCH_EPF_TEMPLATE_XML", f"{C}/tmp/convert-recipes/xml-epf")}
+    for item in filter(None, os.environ.get("BENCH_EPF_DUMPS", "").split(";")):
+        name, _, path = item.partition("=")
+        out[name.strip()] = path.strip()
+    return out
+
+
+EPF_DUMPS = epf_dumps()
 
 
 def run(cmd, env=None, timeout=3600):
@@ -98,11 +107,11 @@ def main():
     cases = [("XML→EDT: малая конфигурация", XML_CFG_SMALL, "small", None)]
     if not skip_big:
         cases += [
-            ("XML→EDT: УТ (35 625 файлов)", XML_UT, "UT", None),
-            ("XML→EDT: расширение ExtApi", XML_EXTAPI, "ExtApi", "UT"),
+            ("XML→EDT: большая конфигурация (УТ, 35 625 файлов)", XML_BIG, "UT", None),
+            ("XML→EDT: расширение A", XML_EXT_A, "ExtA", "UT"),
         ]
     for case, src, name, base in cases:
-        ws = f"{work}/edt-ws-big" if name in ("UT", "ExtApi") else f"{work}/edt-ws-{name}"
+        ws = f"{work}/edt-ws-big" if name in ("UT", "ExtA") else f"{work}/edt-ws-{name}"
         cmd = [EDT, "-data", ws, "-timeout", "3600", "-command", "import",
                "--configuration-files", src, "--project", f"{work}/edt/{name}"]
         if base:
@@ -133,25 +142,25 @@ def main():
 def cfe_chain(tool, work, add):
     """EDT project -> .cfe as the build does it: 1cedtcli export -> ibcmd config import --out.
 
-    Uses the workspace with UT and ExtApi that the XML->EDT cases filled (edt-ws-big).
+    Uses the workspace with UT and extension A that the XML->EDT cases filled (edt-ws-big).
     """
     ws, chain = f"{work}/edt-ws-big", f"{work}/chain"
     shutil.rmtree(chain, ignore_errors=True)
     os.makedirs(chain)
-    xml, cfe = f"{chain}/xml", f"{chain}/ExtApi.cfe"
-    add("Цепочка ExtApi: 1) EDT→XML", "1cedtcli", measure(
+    xml, cfe = f"{chain}/xml", f"{chain}/ExtA.cfe"
+    add("Цепочка расширения A: 1) EDT→XML", "1cedtcli", measure(
         [EDT, "-data", ws, "-timeout", "3600", "-command", "export",
-         "--project-name", "ExtApi", "--configuration-files", xml], edt_env()), xml)
+         "--project-name", "ExtA", "--configuration-files", xml], edt_env()), xml)
     ib = f"{chain}/ib"
-    add("Цепочка ExtApi: 2) временная база", "ibcmd",
+    add("Цепочка расширения A: 2) временная база", "ibcmd",
         measure([IBCMD, "infobase", "create", f"--data={ib}/data", f"--db-path={ib}/ib"]))
-    add("Цепочка ExtApi: 3) XML→cfe", "ibcmd", measure(
+    add("Цепочка расширения A: 3) XML→cfe", "ibcmd", measure(
         [IBCMD, "config", "import", f"--data={ib}/data", f"--db-path={ib}/ib", f"--out={cfe}", xml]), cfe)
     help_ = subprocess.run([tool, "--help"], capture_output=True, text=True).stdout
     if "edt2cfe" in help_:
-        out = f"{chain}/ExtApi-edtconv.cfe"
-        add("Цепочка ExtApi: EDT→cfe", "edtconv",
-            measure([tool, "edt2cfe", f"{work}/edt/ExtApi", out]), out)
+        out = f"{chain}/ExtA-edtconv.cfe"
+        add("Цепочка расширения A: EDT→cfe", "edtconv",
+            measure([tool, "edt2cfe", f"{work}/edt/ExtA", out]), out)
 
 
 if __name__ == "__main__":

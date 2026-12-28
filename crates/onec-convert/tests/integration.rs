@@ -1,9 +1,9 @@
 //! End-to-end checks of the edtconv binary: the output must match the reference
 //! byte for byte, and each command must stay within its time budget.
 //!
-//! The small Tool processor lives in tests/fixtures. A larger project (ExtApi) is
-//! checked too when EDTCONV_GOLDEN points to a directory with extapi-xml and
-//! extapi-edt in it.
+//! The small Tool processor lives in tests/fixtures. A larger project (extension A) is
+//! checked too when EDTCONV_GOLDEN points to a directory with ext-a-xml and
+//! ext-a-edt in it.
 use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -157,43 +157,43 @@ fn tool_edt_to_xml() {
     budget("edt2xml Tool", took, Duration::from_secs(2));
 }
 
-/// ExtApi from EDTCONV_GOLDEN, when present.
+/// extension A from EDTCONV_GOLDEN, when present.
 #[test]
-fn extapi_golden() {
+fn ext_a_golden() {
     let Ok(root) = std::env::var("EDTCONV_GOLDEN") else {
-        eprintln!("EDTCONV_GOLDEN not set: ExtApi skipped");
+        eprintln!("EDTCONV_GOLDEN not set: extension A skipped");
         return;
     };
     let root = PathBuf::from(root);
-    let out = tmp("extapi-edt");
-    let took = edtconv(&[&"xml2edt", &root.join("extapi-xml"), &out]);
-    same_tree(&root.join("extapi-edt"), &out, &[".xml-keep"]);
-    budget("xml2edt ExtApi", took, Duration::from_secs(3));
-    let back = tmp("extapi-back");
-    let took = run(&[&"edt2xml", &root.join("extapi-edt-nokeep"), &back], &[0, 3]);
-    same_tree(&root.join("extapi-back-nokeep"), &back, &[]);
-    budget("edt2xml ExtApi", took, Duration::from_secs(3));
-    let took = check(&[&"check", &root.join("extapi-xml")]);
-    budget("check ExtApi", took, Duration::from_secs(3));
+    let out = tmp("ext-a-edt");
+    let took = edtconv(&[&"xml2edt", &root.join("ext-a-xml"), &out]);
+    same_tree(&root.join("ext-a-edt"), &out, &[".xml-keep"]);
+    budget("xml2edt extension A", took, Duration::from_secs(3));
+    let back = tmp("ext-a-back");
+    let took = run(&[&"edt2xml", &root.join("ext-a-edt-nokeep"), &back], &[0, 3]);
+    same_tree(&root.join("ext-a-back-nokeep"), &back, &[]);
+    budget("edt2xml extension A", took, Duration::from_secs(3));
+    let took = check(&[&"check", &root.join("ext-a-xml")]);
+    budget("check extension A", took, Duration::from_secs(3));
 }
 
-/// cfe2xml of the ExtApi extension: every file as the reference export writes it
-/// (`$EDTCONV_GOLDEN/extapi.cfe` → `$EDTCONV_GOLDEN/extapi-cfe-xml`).
+/// cfe2xml of extension A: every file as the reference export writes it
+/// (`$EDTCONV_GOLDEN/ext-a.cfe` → `$EDTCONV_GOLDEN/ext-a-cfe-xml`).
 #[test]
-fn extapi_cfe_golden() {
+fn ext_a_cfe_golden() {
     let Ok(root) = std::env::var("EDTCONV_GOLDEN") else {
-        eprintln!("EDTCONV_GOLDEN not set: ExtApi cfe skipped");
+        eprintln!("EDTCONV_GOLDEN not set: extension A cfe skipped");
         return;
     };
     let root = PathBuf::from(root);
-    if !root.join("extapi.cfe").exists() {
-        eprintln!("extapi.cfe not in EDTCONV_GOLDEN: skipped");
+    if !root.join("ext-a.cfe").exists() {
+        eprintln!("ext-a.cfe not in EDTCONV_GOLDEN: skipped");
         return;
     }
-    let out = tmp("extapi-cfe-xml");
-    let took = edtconv(&[&"cfe2xml", &root.join("extapi.cfe"), &out]);
-    same_tree(&root.join("extapi-cfe-xml"), &out, &[]);
-    budget("cfe2xml ExtApi", took, Duration::from_secs(3));
+    let out = tmp("ext-a-cfe-xml");
+    let took = edtconv(&[&"cfe2xml", &root.join("ext-a.cfe"), &out]);
+    same_tree(&root.join("ext-a-cfe-xml"), &out, &[]);
+    budget("cfe2xml extension A", took, Duration::from_secs(3));
 }
 
 fn output(args: &[&str]) -> std::process::Output {
