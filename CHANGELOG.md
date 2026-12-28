@@ -1,5 +1,10 @@
 # CHANGELOG — 1Studio
 
+## Unreleased
+
+- `edtconv rules show` has a document for 38 more rules (189 in all); texts from BSL Language Server, LGPL-3.0.
+- Scripts that make the rule documents and tables of the converter, and documents about its BSL check (`docs/ORIGINS.md`).
+
 ## 0.20.0 — 26.12.2026
 
 - **Reader for sources** (ST-18): on an XML dump or an EDT project the Reader shows the object (properties in one list
