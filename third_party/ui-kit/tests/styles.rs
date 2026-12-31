@@ -16,12 +16,14 @@ fn render(kit: &ui_kit::Kit, mode: ui_kit::Mode) -> usize {
     let mut n = 0;
     for _ in 0..2 {
         // second pass: fonts are ready
-        let out = ctx.run_ui(input.clone(), |ui| {
+        let mut out = ctx.run_ui(input.clone(), |ui| {
             let skin = Skin::new(kit, mode, 1.5);
             skin.backdrop(ui, ui.max_rect());
             demo::sample(ui, skin, &mut state);
         });
         n = out.shapes.len();
+        // no window here to take the font textures; egui 0.38 asks to drop them on purpose
+        out.textures_delta.clear();
     }
     n
 }
