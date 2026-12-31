@@ -17,5 +17,8 @@ rust_xlsxwriter = { version = "0.105", default-features = false, features = ["co
 base64 = "0.22"
 rusqlite = { version = "0.44", features = ["bundled"] }
 
+# examples/perf: random but reproducible data. Pinned: another version makes other data and the speed baseline is lost
 [dev-dependencies]
+fake = "=5.1.0"
+serde_json = "1"
 tempfile = "3"
