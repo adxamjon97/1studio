@@ -4,4 +4,11 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 \
  && rm -rf /var/lib/apt/lists/* \
  && rustup target add x86_64-pc-windows-gnu
+# Not root. The volumes of scripts/release.sh take their rights from these folders; open to all, because docker runs the
+# container with the uid of the caller, which may differ from the builder's.
+RUN useradd --create-home --uid 1000 builder \
+ && mkdir -p /cargo /src/target \
+ && chmod 1777 /cargo /src/target
+ENV HOME=/tmp
+USER builder
 WORKDIR /src

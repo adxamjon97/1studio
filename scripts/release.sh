@@ -8,7 +8,7 @@
 #
 # Linux: the libraries 1C may lack (tools/runtime-libs: libwoff2dec 1.0.2, brotli; MIT) are fetched from
 # Debian 11 by tools/runtime-libs/fetch.sh and built into 1studio (ONEC_RUNTIME_LIBS).
-# The cargo cache and target/ live in the volumes 1studio-cargo and 1studio-target-*.
+# The cargo cache and target/ live in the volumes 1studio-cargo* and 1studio-target-*.
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 TEST=1
@@ -47,19 +47,20 @@ mkdir -p dist && cd dist
 put() { cp \"\$1\" \"\$2.new\" && mv -f \"\$2.new\" \"\$2\"; }
 put ../\$W/1studio.exe 1studio-windows-x86_64.exe
 put ../\$W/1studio-cli.exe 1studio-cli-windows-x86_64.exe
-sha256sum 1studio* > SHA256SUMS
-chown -R $(id -u):$(id -g) /src/dist /src/tmp 2>/dev/null || true"
+sha256sum 1studio* > SHA256SUMS"
 img() { $E image inspect "$1" >/dev/null 2>&1 || $E build ${NET:+--network "$NET"} -q -t "$1" -f "$ROOT/tools/$2/Containerfile" "$ROOT/tools/$2"; }
 img 1studio-linux build-linux
-img 1studio-windows build-windows
+img 1studio-windows-user build-windows # another name: the old 1studio-windows image runs as root
 mkdir -p "$ROOT/dist" "$ROOT/tmp"
-run() { # image, target volume, steps
-  $E run --rm ${NET:+--network "$NET"} -v "$ROOT":/src -v 1studio-cargo:/cargo -e CARGO_HOME=/cargo -v "$2":/src/target \
+run() { # image, target volume, steps, cargo volume, options of the engine
+  $E run --rm ${NET:+--network "$NET"} ${5:-} -v "$ROOT":/src -v "${4:-1studio-cargo}":/cargo -e CARGO_HOME=/cargo -v "$2":/src/target \
     -e CARGO_TERM_COLOR=never "$1" bash -c "$3"
 }
 run 1studio-linux 1studio-target-linux "$linux"
-run 1studio-windows 1studio-target-windows "$windows"
 # rootless podman: root in the container is you, and chown to your uid inside gives a foreign uid outside
 [ "$E" = podman ] && [ "$(id -u)" != 0 ] && podman unshare chown -R 0:0 "$ROOT/dist" "$ROOT/tmp" 2>/dev/null || true
+# The Windows build is not root in its container: it writes to dist/ as you, and has volumes of its own.
+if [ "$E" = podman ]; then as_you=--userns=keep-id:uid=1000,gid=1000; else as_you="--user=$(id -u):$(id -g)"; fi
+run 1studio-windows-user 1studio-target-windows-user "$windows" 1studio-cargo-windows "$as_you"
 ls -la "$ROOT/dist"
 cat "$ROOT/dist/SHA256SUMS"

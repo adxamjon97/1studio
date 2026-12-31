@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Linux: passwords go to the system keyring through `dbus-secret-service` directly; `zbus` and `zvariant` (RUSTSEC-2026-0724,
+  0740, 0741) are gone from `Cargo.lock`. Passwords saved by earlier versions are found as before.
+- The Windows build container no longer runs as root; the release workflow passes only the signing secrets.
 - `edtconv rules show` has a document for 38 more rules (189 in all); texts from BSL Language Server, LGPL-3.0.
 - Scripts that make the rule documents and tables of the converter, and documents about its BSL check (`docs/ORIGINS.md`).
 
