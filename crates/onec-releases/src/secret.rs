@@ -11,6 +11,7 @@
 //! Saving goes to the keyring; to `auth.json` when the keyring fails, in portable mode, or when
 //! `ONEC_LOADER_NO_KEYRING=1` (tests). Settings/catalog JSON never hold the password.
 
+use crate::os_keyring;
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as B64;
 use chacha20poly1305::aead::rand_core::RngCore;
@@ -58,14 +59,6 @@ fn keyring_off() -> bool {
     crate::env("NO_KEYRING").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
-fn entry(login: &str) -> Result<keyring::Entry, String> {
-    entry_in(SERVICE, login)
-}
-
-fn entry_in(service: &str, login: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(service, login).map_err(|e| format!("хранилище паролей ОС недоступно: {e}"))
-}
-
 /// Saves the password: keyring first, `auth.json` in `dir` when the keyring is not to be used
 /// (`portable`) or fails.
 pub fn save(dir: &Path, login: &str, password: &str, portable: bool) -> Saved {
@@ -74,7 +67,7 @@ pub fn save(dir: &Path, login: &str, password: &str, portable: bool) -> Saved {
     } else if keyring_off() {
         "ONEC_LOADER_NO_KEYRING".to_string()
     } else {
-        match entry(login).and_then(|e| e.set_password(password).map_err(|e| format!("хранилище паролей ОС: {e}"))) {
+        match os_keyring::set(SERVICE, login, password).map_err(|e| format!("хранилище паролей ОС: {e}")) {
             Ok(()) => {
                 let _ = std::fs::remove_file(dir.join(AUTH_FILE));
                 return Saved::Keyring;
@@ -96,15 +89,13 @@ pub fn load(dir: &Path, login: &str) -> Option<String> {
         return Some(p);
     }
     if !keyring_off() {
-        if let Some(p) = entry(login).ok().and_then(|e| e.get_password().ok()) {
+        if let Ok(Some(p)) = os_keyring::get(SERVICE, login) {
             return Some(p);
         }
         // Saved by 1C_get (before the rename): move it to the new service.
-        if let Some(old) = entry_in(OLD_SERVICE, login).ok()
-            && let Ok(p) = old.get_password()
-        {
-            if entry(login).and_then(|e| e.set_password(&p).map_err(|e| e.to_string())).is_ok() {
-                let _ = old.delete_credential();
+        if let Ok(Some(p)) = os_keyring::get(OLD_SERVICE, login) {
+            if os_keyring::set(SERVICE, login, &p).is_ok() {
+                let _ = os_keyring::delete(OLD_SERVICE, login);
             }
             return Some(p);
         }
@@ -121,10 +112,7 @@ pub fn delete(dir: &Path, login: &str) -> Result<(), String> {
     if keyring_off() || login.is_empty() {
         return Ok(());
     }
-    match entry(login)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("не удалось удалить пароль из хранилища ОС: {e}")),
-    }
+    os_keyring::delete(SERVICE, login).map_err(|e| format!("не удалось удалить пароль из хранилища ОС: {e}"))
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

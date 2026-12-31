@@ -22,6 +22,7 @@ pub mod library;
 pub mod local;
 pub mod model;
 pub mod parse;
+mod os_keyring;
 pub mod secret;
 pub mod site;
 pub mod store;
